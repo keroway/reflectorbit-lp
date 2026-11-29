@@ -46,6 +46,10 @@ test("Concept セクションの箇条書きは docs/copy.md と同期した 10 
     "Core HP",
     "Stage 10 の先も続く",
     "Boss",
+    "発射予告の色と軌道で見分けて",
+    "日付ベースの共通シード",
+    "同日プレイヤー同士の「今日の記録」",
+    '"!! BOSS !!" HUD',
   ]) {
     expect(text).toContain(keyword);
   }

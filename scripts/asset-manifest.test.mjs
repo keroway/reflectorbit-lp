@@ -124,6 +124,15 @@ test("ルート importer の解決バージョンを取り出す（peer 付き�
   );
 });
 
+test("CRLF の lockfile でも LF と同じ解決バージョンを返す (#454)", () => {
+  const lf = lock("0.35.5", "0.8.1");
+  const crlf = lf.replaceAll("\n", "\r\n");
+  assert.deepEqual(
+    resolveDependencyVersions(crlf, ["sharp"]),
+    resolveDependencyVersions(lf, ["sharp"])
+  );
+});
+
 test("pnpm 12 の環境用ドキュメント（pnpm のみの importer）が先頭にあっても読める", () => {
   const env = `lockfileVersion: '9.0'
 

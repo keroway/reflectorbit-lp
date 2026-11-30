@@ -102,7 +102,7 @@ async function listFiles(path) {
 // pnpm のみ）を持つので、`.` ブロックを全て走査して最初に見つかったものを採用する。
 // 見つからなければ、検査を黙って素通りさせず例外にする。
 export function resolveDependencyVersions(lockText, names) {
-  const lines = lockText.split("\n");
+  const lines = lockText.split(/\r?\n/);
   const rootBlocks = [];
   let inImporters = false;
   let current = null;

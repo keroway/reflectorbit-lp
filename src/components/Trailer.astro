@@ -24,15 +24,16 @@
       width="1280"
       height="720"
     />
-    <button
-      type="button"
+    {/* JS 無効時は動画ファイルへの通常リンク。JS 有効時は click を横取りしてページ内再生する */}
+    <a
       id="trailer-play"
+      href="/videos/trailer.mp4"
       class="group absolute inset-0 flex h-full w-full flex-col items-center justify-center gap-3 bg-rb-bg/60 text-rb-muted transition hover:bg-rb-bg/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-rb-core"
     >
       <span class="font-mono text-5xl text-rb-core transition group-hover:scale-110">&#9654;</span>
       <span class="text-lg font-semibold">クリックしてトレーラーを再生</span>
       <span class="text-sm text-rb-muted/60">※ 音声なし・ループ再生</span>
-    </button>
+    </a>
 
     {/* 再生失敗時のみ表示: play() reject / video error イベントで切り替える */}
     <div
@@ -141,7 +142,10 @@
       });
     };
 
-    play.addEventListener('click', startPlayback);
+    play.addEventListener('click', (event) => {
+      event.preventDefault();
+      startPlayback();
+    });
     retry.addEventListener('click', startPlayback);
   }
 </script>

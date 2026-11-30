@@ -825,6 +825,24 @@ test.describe("JavaScript 無効", () => {
     await expect(video).toHaveAttribute("controls", "");
     await expect(video).not.toHaveAttribute("loop", "");
   });
+
+  test("トレーラー再生・試遊起動は動作しないボタンではなく動画・ブラウザ版へのリンクになる", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const trailer = page.locator("section#trailer #trailer-play");
+    await expect(trailer).toHaveAttribute("href", "/videos/trailer.mp4");
+    expect(await trailer.evaluate((el) => el.tagName)).toBe("A");
+
+    const demo = page.locator("section#demo #demo-launch");
+    const playUrl = await page
+      .locator("section#demo #demo-frame")
+      .getAttribute("data-play-url");
+    await expect(demo).toHaveAttribute("href", playUrl ?? "");
+    await expect(demo).toHaveAttribute("target", "_blank");
+    await expect(demo).toHaveAttribute("rel", "noopener");
+  });
 });
 
 test("prefers-reduced-motion: reduce では Hero 背景 SVG の SMIL アニメーションが止まる", async ({

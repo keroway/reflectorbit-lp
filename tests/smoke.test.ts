@@ -812,6 +812,21 @@ test("prefers-reduced-motion: reduce では図解動画の自動再生・ルー�
   await expect(video).not.toHaveAttribute("loop", "");
 });
 
+test.describe("JavaScript 無効", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("reduced-motion: reduce では図解動画に loop が付かず controls で手動再生できる", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+
+    const video = page.locator("section#how-to-play video.how-to-play-video");
+    await expect(video).toHaveAttribute("controls", "");
+    await expect(video).not.toHaveAttribute("loop", "");
+  });
+});
+
 test("prefers-reduced-motion: reduce では Hero 背景 SVG の SMIL アニメーションが止まる", async ({
   page,
 }) => {

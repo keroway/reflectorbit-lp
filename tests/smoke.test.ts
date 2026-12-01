@@ -870,6 +870,30 @@ test("通常時は Hero 背景 SVG の SMIL アニメーションが再生され
   expect(paused).toBe(false);
 });
 
+test("Hero SVG の SMIL は keyTimes が 0 で始まり 1 で終わり values と個数が一致する", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const broken = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll(".hero-svg [keyTimes], .hero-svg [keytimes]")
+    )
+      .map((el) => {
+        const times = (el.getAttribute("keyTimes") ?? "").split(";");
+        const values = (el.getAttribute("values") ?? "").split(";");
+        return {
+          attr: el.getAttribute("attributeName"),
+          first: times[0].trim(),
+          last: times[times.length - 1].trim(),
+          sameLength: times.length === values.length,
+        };
+      })
+      .filter((a) => a.first !== "0" || a.last !== "1" || !a.sameLength)
+  );
+  expect(broken).toEqual([]);
+});
+
 test("存在しないパスは HTTP 404 を返し、検索エンジン向けメタデータを含まない", async ({
   page,
 }) => {

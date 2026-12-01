@@ -2,7 +2,6 @@
 import {
   DOWNLOAD_AVAILABLE,
   DOWNLOAD_URL,
-  REPO_FALLBACK_URL,
   REPO_URL,
   SOURCE_AVAILABLE,
 } from '../consts';
@@ -38,7 +37,7 @@ const ogImage = Astro.site
 // 出所は docs/copy.md と本体リポジトリ (https://github.com/keroway/reflectorbit)。
 //
 // 本体リポは非公開運用のため `sameAs` は SOURCE_AVAILABLE に連動させる。
-//   - 非公開時: sameAs は作者アカウント (200 OK) のみ。
+//   - 非公開時: sameAs は省略（作者プロフィールは author / publisher に保持）。
 //   - 公開後 (SOURCE_AVAILABLE=true): sameAs に本体リポを含める。
 // `offers` はネイティブ版（ダウンロード配布物）の入手可否を表すため DOWNLOAD_AVAILABLE に連動させ、
 // url は入手先である DOWNLOAD_URL（GitHub Releases）を指す
@@ -66,8 +65,12 @@ const jsonLd: Record<string, unknown> = {
     name: 'keroway',
     url: 'https://github.com/keroway',
   },
-  sameAs: SOURCE_AVAILABLE ? [REPO_URL] : [REPO_FALLBACK_URL],
 };
+
+// 非公開時は sameAs を省略する（作者プロフィールはゲームと同一対象ではないため）。
+if (SOURCE_AVAILABLE) {
+  jsonLd.sameAs = [REPO_URL];
+}
 
 if (DOWNLOAD_AVAILABLE) {
   jsonLd.offers = {

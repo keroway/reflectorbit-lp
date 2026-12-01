@@ -1015,7 +1015,17 @@ test("ダウンロード公開後はリリース URL へリンクし JSON-LD に
   test.skip(!DOWNLOAD_AVAILABLE, "未公開の間は載せないのが正");
   await page.goto("/");
 
-  await expect(page.locator("a[href*='releases/latest']")).not.toHaveCount(0);
+  // Hero と Download の両方を個別に検証する（片方だけ残っても通さない）
+  await expect(
+    page
+      .locator("section#top")
+      .getByRole("link", { name: "ネイティブ版をダウンロード" })
+  ).toHaveAttribute("href", DOWNLOAD_URL);
+  await expect(
+    page
+      .locator("section#download")
+      .getByRole("link", { name: "最新リリースを見る" })
+  ).toHaveAttribute("href", DOWNLOAD_URL);
   await expect(page.locator("[aria-disabled='true']")).toHaveCount(0);
 
   const ld = JSON.parse(

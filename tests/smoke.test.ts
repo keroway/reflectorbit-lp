@@ -411,6 +411,58 @@ test("Playable Demo セクションはクリックまで iframe をロードし�
   expect(Number(loadingZIndex)).toBeGreaterThan(Number(iframeZIndex));
 });
 
+for (const target of [
+  { name: "Trailer", link: "#trailer-play", media: "#trailer-frame video" },
+  { name: "PlayableDemo", link: "#demo-launch", media: "#demo-frame iframe" },
+]) {
+  test(`${target.name} の起動リンクは修飾キー付きクリックをページ内起動に変えず、通常クリックは変える (#472)`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    // 外部への実遷移・実通信を避けるため document の bubble で defaultPrevented を記録してから打ち消す
+    const result = await page.evaluate(
+      ({ link, media }) => {
+        const el = document.querySelector(link) as HTMLElement;
+        let seen = false;
+        const onClick = (e: Event) => {
+          seen = e.defaultPrevented;
+          e.preventDefault();
+        };
+        document.addEventListener("click", onClick);
+        const out: Record<string, { prevented: boolean; media: number }> = {};
+        for (const mod of ["ctrlKey", "metaKey", "shiftKey", "altKey"]) {
+          el.dispatchEvent(
+            new MouseEvent("click", {
+              bubbles: true,
+              cancelable: true,
+              [mod]: true,
+            })
+          );
+          out[mod] = {
+            prevented: seen,
+            media: document.querySelectorAll(media).length,
+          };
+        }
+        el.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true })
+        );
+        out.plain = {
+          prevented: seen,
+          media: document.querySelectorAll(media).length,
+        };
+        document.removeEventListener("click", onClick);
+        return out;
+      },
+      { link: target.link, media: target.media }
+    );
+    for (const mod of ["ctrlKey", "metaKey", "shiftKey", "altKey"]) {
+      expect(result[mod]).toEqual({ prevented: false, media: 0 });
+    }
+    expect(result.plain.prevented).toBe(true);
+    expect(result.plain.media).toBe(1);
+  });
+}
+
 test("PlayableDemo の iframe 読み込みに失敗すると失敗表示と再試行導線が出る", async ({
   page,
 }) => {

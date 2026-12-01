@@ -143,6 +143,8 @@
     };
 
     play.addEventListener('click', (event) => {
+      // 修飾キー付きクリック（新規タブ・ウィンドウ等）はブラウザの標準動作に委ねる
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       startPlayback();
     });

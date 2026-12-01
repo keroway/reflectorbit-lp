@@ -874,6 +874,37 @@ test("通常時は Hero 背景 SVG の SMIL アニメーションが再生され
   expect(paused).toBe(false);
 });
 
+test("Hero の周回する円は回転中心から離れており、時刻を変えると表示位置が動く", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const result = await page.evaluate(() => {
+    const svg = document.querySelector<SVGSVGElement>(".hero-svg");
+    if (!svg) return null;
+    svg.pauseAnimations();
+    const circles = Array.from(
+      svg.querySelectorAll<SVGCircleElement>("circle.hero-orbiter")
+    );
+    const center = (c: SVGCircleElement) => {
+      const r = c.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    };
+    svg.setCurrentTime(0);
+    const before = circles.map(center);
+    svg.setCurrentTime(2);
+    const after = circles.map(center);
+    return {
+      count: circles.length,
+      moved: before.map((b, i) =>
+        Math.hypot(b.x - after[i].x, b.y - after[i].y)
+      ),
+    };
+  });
+  expect(result?.count).toBe(3);
+  for (const d of result?.moved ?? []) expect(d).toBeGreaterThan(1);
+});
+
 test("Hero SVG の SMIL は keyTimes が 0 で始まり 1 で終わり values と個数が一致する", async ({
   page,
 }) => {

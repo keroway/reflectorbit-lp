@@ -965,7 +965,9 @@ test("本体ソース非公開の間、到達不能な本体リポ URL へリン
   const ld = JSON.parse(
     await page.locator('script[type="application/ld+json"]').innerText()
   );
-  expect(ld.sameAs).toEqual(["https://github.com/keroway"]);
+  expect(ld.sameAs).toBeUndefined();
+  expect(ld.author.url).toBe("https://github.com/keroway");
+  expect(ld.publisher.url).toBe("https://github.com/keroway");
 });
 
 test("本体ソース公開後は本体リポへリンクし JSON-LD sameAs に含める", async ({

@@ -92,9 +92,13 @@ test("How to Play 操作表とタップ/ホールド補足は docs/copy.md の�
     .locator("section#how-to-play li")
     .first()
     .textContent();
+  expect(supplement).toContain("0.15 秒未満");
   expect(supplement).toContain("±48px ダッシュ");
 
   const section = await page.locator("section#how-to-play").textContent();
+  expect(section).toContain(
+    "「MODE & DIFFICULTY」では ←/→ で Stage / Endless / Daily のモードを選べる"
+  );
   expect(section).toContain("SETTINGS の KEY BINDINGS で変更できる");
   expect(section).toContain(
     "3 枚から 1 枚を選ぶ（全 9 種、1 ランで最大 5 枚）"

@@ -536,6 +536,34 @@ const NON_COLOR_PROPERTIES = new Set([
   "position-try-fallbacks",
 ]);
 
+// 括弧の外にある識別子（関数名を除く）を空白に置き換え、関数呼び出しは残す。
+function dropTopLevelIdentifiers(value) {
+  let out = "";
+  let depth = 0;
+  let word = "";
+  const flush = (next) => {
+    if (word) out += next === "(" ? word : " ";
+    word = "";
+  };
+  for (const ch of value) {
+    if (depth > 0) {
+      out += ch;
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+      continue;
+    }
+    if (/[\w\u0080-￿-]/.test(ch)) {
+      word += ch;
+      continue;
+    }
+    flush(ch);
+    out += ch;
+    if (ch === "(") depth++;
+  }
+  flush("");
+  return out;
+}
+
 // 色名検査の対象テキストを返す。プロパティ名（`--brand-blue` 等）、`var(--x)` の
 // 参照識別子、色を値に取らないプロパティの宣言は色ではないため除く。
 // 値の位置（`color: blue` / `--brand-blue: blue`）は残す。
@@ -548,6 +576,12 @@ function namedColorScope(declarations) {
       continue;
     }
     const property = decl.slice(0, colon).trim().toLowerCase();
+    if (property === "list-style") {
+      // 短縮形はカウンタースタイル名（括弧の外の識別子）だけ除き、
+      // 画像関数（`linear-gradient(red, blue)` 等）の中身は検査する (#462)
+      kept.push(dropTopLevelIdentifiers(decl.slice(colon + 1)));
+      continue;
+    }
     if (NON_COLOR_PROPERTIES.has(property)) continue;
     kept.push(
       decl

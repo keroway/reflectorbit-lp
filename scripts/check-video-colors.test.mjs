@@ -611,6 +611,21 @@ test("list-style / list-style-type の独自カウンタースタイル名は色
   ]);
 });
 
+test("list-style 系の画像関数内の色名は検出する (#462)", () => {
+  assert.deepEqual(
+    checkCss(".x { list-style-image: linear-gradient(red, blue); }"),
+    ["red", "blue"]
+  );
+  assert.deepEqual(
+    checkCss(".x { list-style: linear-gradient(red, blue) inside; }"),
+    ["red", "blue"]
+  );
+  assert.deepEqual(
+    checkCss(".x { list-style: red linear-gradient(red, blue) inside; }"),
+    ["red", "blue"]
+  );
+});
+
 test("counter() / counters() のスタイル引数は色名として誤検出しない (#402)", () => {
   const def = '@counter-style red { system: cyclic; symbols: "*"; } ';
   assert.deepEqual(

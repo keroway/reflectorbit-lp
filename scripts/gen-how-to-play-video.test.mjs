@@ -7,6 +7,7 @@ import {
   cp,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   writeFile,
@@ -26,12 +27,20 @@ const FAKE_COMMAND = `#!/usr/bin/env node
 const fs = require("node:fs");
 const out = process.argv.at(-1);
 fs.writeFileSync(out, "rendered");
+if (process.env.FAIL_ON && out.endsWith(process.env.FAIL_ON)) process.exit(1);
 if (process.env.EDIT_STYLE && out.endsWith(".mp4")) {
   fs.appendFileSync(process.env.EDIT_STYLE, "body { opacity: 0.5; }");
 }
 `;
 
-async function generate({ editDuringRender }) {
+const OUTPUTS = [
+  "how-to-play.mp4",
+  "how-to-play.webm",
+  "how-to-play-poster.jpg",
+];
+const PREVIOUS = ["previous", "previous", "previous"];
+
+async function generate({ editDuringRender = false, failOn = "" }) {
   const dir = await mkdtemp(join(tmpdir(), "gen-video-"));
   try {
     for (const path of [
@@ -43,6 +52,9 @@ async function generate({ editDuringRender }) {
       await cp(join(root, path), join(dir, path), { recursive: true });
     }
     await mkdir(join(dir, "public/videos"), { recursive: true });
+    for (const name of OUTPUTS) {
+      await writeFile(join(dir, "public/videos", name), "previous");
+    }
     await mkdir(join(dir, "bin"));
     for (const name of ["npx", "ffmpeg"]) {
       await writeFile(join(dir, "bin", name), FAKE_COMMAND);
@@ -56,6 +68,7 @@ async function generate({ editDuringRender }) {
         env: {
           ...process.env,
           PATH: `${join(dir, "bin")}${delimiter}${process.env.PATH}`,
+          FAIL_ON: failOn,
           EDIT_STYLE: editDuringRender
             ? join(dir, "video/how-to-play/style.css")
             : "",
@@ -66,20 +79,44 @@ async function generate({ editDuringRender }) {
       (e) => e
     );
     const manifest = await readFile(join(dir, "asset-manifest.json"), "utf8");
-    return { error, manifest: JSON.parse(manifest) };
+    const outputs = await Promise.all(
+      OUTPUTS.map((name) => readFile(join(dir, "public/videos", name), "utf8"))
+    );
+    const leftovers = (await readdir(dir)).filter((n) =>
+      n.startsWith(".how-to-play-tmp-")
+    );
+    return { error, manifest: JSON.parse(manifest), outputs, leftovers };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 }
 
 test("素材が変わらなければ記録する", async () => {
-  const { error, manifest } = await generate({ editDuringRender: false });
+  const { error, manifest, outputs, leftovers } = await generate({});
   assert.equal(error, null);
+  assert.deepEqual(outputs, ["rendered", "rendered", "rendered"]);
+  assert.deepEqual(leftovers, []);
   assert.ok(manifest["how-to-play-video"].source_hash);
 });
 
 test("MP4 と WebM の間で素材が変わったら記録を拒否する (#481)", async () => {
-  const { error, manifest } = await generate({ editDuringRender: true });
+  const { error, manifest, outputs } = await generate({
+    editDuringRender: true,
+  });
   assert.match(error.stderr, /生成中にソースが変更された/);
   assert.deepEqual(manifest, {});
+  assert.deepEqual(outputs, PREVIOUS);
 });
+
+for (const [step, failOn] of [
+  ["WebM 生成", ".webm"],
+  ["ポスター抽出", ".jpg"],
+]) {
+  test(`${step}に失敗したら既存の生成物とマニフェストを残す (#483)`, async () => {
+    const { error, manifest, outputs, leftovers } = await generate({ failOn });
+    assert.ok(error);
+    assert.deepEqual(outputs, PREVIOUS);
+    assert.deepEqual(manifest, {});
+    assert.deepEqual(leftovers, []);
+  });
+}

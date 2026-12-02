@@ -11,7 +11,8 @@
 // （`npx --no-install` でローカル依存のみ解決し、都度最新版を取得しないことで再生成結果の
 // 再現性を担保する）。
 import { execFileSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { mkdtemp, rename, rm, stat } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { computeSourceHash, updateManifest } from "./asset-manifest.mjs";
 
@@ -31,29 +32,59 @@ function run(command, args) {
 // 最初のレンダリング前のソースハッシュを控え、生成中に変わった場合は記録させない (#481)。
 const sourceHash = await computeSourceHash("how-to-play-video");
 
-run("npx", [
-  "--no-install",
-  "hyperframes",
-  "render",
-  compositionDir,
-  "--format",
-  "mp4",
-  "-o",
-  mp4Path,
-]);
+// 3 点とも成功するまで公開用パスには触れない (#483)。
+// rename を使えるよう同じファイルシステム上で、かつ public/ の外に作る（残っても配信されない）。
+const tmpDir = await mkdtemp(resolve(root, ".how-to-play-tmp-"));
+try {
+  const outputs = [mp4Path, webmPath, posterPath].map((path) => ({
+    path,
+    tmp: join(tmpDir, basename(path)),
+  }));
+  const [mp4, webm, poster] = outputs;
 
-run("npx", [
-  "--no-install",
-  "hyperframes",
-  "render",
-  compositionDir,
-  "--format",
-  "webm",
-  "-o",
-  webmPath,
-]);
+  for (const [format, { tmp }] of [
+    ["mp4", mp4],
+    ["webm", webm],
+  ]) {
+    run("npx", [
+      "--no-install",
+      "hyperframes",
+      "render",
+      compositionDir,
+      "--format",
+      format,
+      "-o",
+      tmp,
+    ]);
+  }
+  run("ffmpeg", [
+    "-y",
+    "-i",
+    mp4.tmp,
+    "-frames:v",
+    "1",
+    "-q:v",
+    "3",
+    poster.tmp,
+  ]);
 
-run("ffmpeg", ["-y", "-i", mp4Path, "-frames:v", "1", "-q:v", "3", posterPath]);
+  // 反映の途中で失敗しないよう、全出力と素材を先に検証する。
+  for (const { tmp } of outputs) {
+    if ((await stat(tmp)).size === 0) {
+      throw new Error(`生成物が空です: ${basename(tmp)}`);
+    }
+  }
+  if ((await computeSourceHash("how-to-play-video")) !== sourceHash) {
+    throw new Error(
+      "how-to-play-video: 生成中にソースが変更されたため記録しません。pnpm run video:howtoplay:gen を再実行してください"
+    );
+  }
+  for (const { tmp, path } of outputs) {
+    await rename(tmp, path);
+  }
+} finally {
+  await rm(tmpDir, { recursive: true, force: true });
+}
 
 console.log(`wrote ${mp4Path}`);
 console.log(`wrote ${webmPath}`);

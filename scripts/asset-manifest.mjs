@@ -8,6 +8,8 @@
 // ハッシュを asset-manifest.json へ記録し、CI はソースのハッシュを再計算して
 // 記録値と照合する。ハッシュ計算は決定論的（ファイル内容のみ）なので環境に依存しない。
 // ソースを編集して生成コマンドを実行し忘れると、ハッシュが一致せず CI が落ちる。
+// あわせて生成物ごとのハッシュ（output_hashes）も記録し、コミット済みの生成物が
+// 別の非空ファイルに置き換わった場合も検知する (#473)。
 //
 // 使い方:
 //   node scripts/asset-manifest.mjs verify        # 照合（CI 用。乖離があれば exit 1）
@@ -193,10 +195,27 @@ export async function readManifest(path = manifestPath) {
   return parsed;
 }
 
+export async function computeOutputHashes(key, baseDir = root) {
+  const entries = await Promise.all(
+    EXPECTED_OUTPUTS[key].map(async (output) => {
+      const content = await readFile(resolve(baseDir, output));
+      return [output, createHash("sha256").update(content).digest("hex")];
+    })
+  );
+  return Object.fromEntries(entries);
+}
+
+// 記録値と一致しない（記録が無い場合を含む）生成物を返す (#473)。
+export async function findMismatchedOutputs(key, recorded, baseDir = root) {
+  const actual = await computeOutputHashes(key, baseDir);
+  return Object.keys(actual).filter((o) => recorded?.[o] !== actual[o]);
+}
+
 export async function updateManifest(key, path = manifestPath) {
   const manifest = await readManifest(path);
   manifest[key] = {
     source_hash: await computeSourceHash(key),
+    output_hashes: await computeOutputHashes(key),
     generated_at: new Date().toISOString(),
   };
   await writeFile(path, `${JSON.stringify(manifest, null, 2)}\n`);
@@ -225,7 +244,17 @@ async function verify() {
     const recorded = manifest[key]?.source_hash;
     const actual = hasSourceSet ? await computeSourceHash(key) : null;
     const missingOutputs = await findMissingOutputs(key);
-    if ((!hasSourceSet || recorded === actual) && missingOutputs.length === 0) {
+    // 生成コマンドを持たないキー（trailer / screenshots）はハッシュを記録しない。
+    // 欠落・空があるときは読み込めないため、そちらの報告を優先する。
+    const mismatchedOutputs =
+      hasSourceSet && missingOutputs.length === 0
+        ? await findMismatchedOutputs(key, manifest[key]?.output_hashes)
+        : [];
+    if (
+      (!hasSourceSet || recorded === actual) &&
+      missingOutputs.length === 0 &&
+      mismatchedOutputs.length === 0
+    ) {
       console.log(`${key}: ok`);
       continue;
     }
@@ -236,6 +265,11 @@ async function verify() {
         : REGEN_COMMANDS[key];
       console.error(
         `::error::${key}: 生成物が欠落または空です (${missingOutputs.join(", ")})。${action}、生成物${hasSourceSet ? "と asset-manifest.json " : " "}をコミットしてください。`
+      );
+    }
+    if (mismatchedOutputs.length > 0) {
+      console.error(
+        `::error::${key}: 生成物がマニフェストの記録と一致しません (${mismatchedOutputs.join(", ")})。ローカルで ${REGEN_COMMANDS[key]} を実行して、生成物と asset-manifest.json をコミットしてください。`
       );
     }
     if (hasSourceSet && recorded !== actual) {

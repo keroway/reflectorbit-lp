@@ -249,12 +249,19 @@ async function withManifestLock(path, timeoutMs, fn) {
 export async function updateManifest(
   key,
   path = manifestPath,
-  { lockTimeoutMs = 30_000 } = {}
+  { lockTimeoutMs = 30_000, expectedSourceHash } = {}
 ) {
   await withManifestLock(path, lockTimeoutMs, async () => {
     const manifest = await readManifest(path);
+    const sourceHash = await computeSourceHash(key);
+    // 生成開始前のハッシュと違えば、生成物は古いソースから作られた可能性がある (#479)。
+    if (expectedSourceHash !== undefined && expectedSourceHash !== sourceHash) {
+      throw new Error(
+        `${key}: 生成中にソースが変更されたため記録しません。${REGEN_COMMANDS[key]} を再実行してください`
+      );
+    }
     manifest[key] = {
-      source_hash: await computeSourceHash(key),
+      source_hash: sourceHash,
       output_hashes: await computeOutputHashes(key),
       generated_at: new Date().toISOString(),
     };

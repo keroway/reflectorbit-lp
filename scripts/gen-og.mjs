@@ -5,12 +5,14 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { updateManifest } from "./asset-manifest.mjs";
+import { computeSourceHash, updateManifest } from "./asset-manifest.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const svgPath = resolve(here, "..", "public", "og-default.svg");
 const pngPath = resolve(here, "..", "public", "og-default.png");
 
+// SVG を読む前のソースハッシュを控え、生成中に変わった場合は記録させない (#479)。
+const sourceHash = await computeSourceHash("og");
 const svg = await readFile(svgPath);
 const png = await sharp(svg, { density: 192 })
   .resize(1200, 630, { fit: "cover" })
@@ -21,4 +23,4 @@ await writeFile(pngPath, png);
 console.log(`wrote ${pngPath} (${png.length} bytes)`);
 // ソース一式のハッシュを記録し、CI の asset-drift(再生成ではなくハッシュ照合)が
 // 「ソース編集後に生成コマンドが実行されたか」を環境非依存に検証できるようにする (#185)
-await updateManifest("og");
+await updateManifest("og", undefined, { expectedSourceHash: sourceHash });

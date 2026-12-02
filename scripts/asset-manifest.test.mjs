@@ -44,6 +44,41 @@ test("更新しても他キーを保持する", async () => {
   });
 });
 
+test("異なるキーを同時に更新しても両方の記録が残る (#476)", async () => {
+  await withTempManifest(async (path) => {
+    const old = { source_hash: "old", output_hashes: {} };
+    await writeFile(
+      path,
+      JSON.stringify({ og: old, "how-to-play-video": old })
+    );
+    await Promise.all([
+      updateManifest("og", path),
+      updateManifest("how-to-play-video", path),
+    ]);
+    const result = JSON.parse(await readFile(path, "utf8"));
+    for (const key of ["og", "how-to-play-video"]) {
+      assert.equal(result[key].source_hash, await computeSourceHash(key));
+      assert.deepEqual(
+        result[key].output_hashes,
+        await computeOutputHashes(key)
+      );
+    }
+  });
+});
+
+test("ロックが残っていれば停止し、マニフェストもロックも変えない (#476)", async () => {
+  await withTempManifest(async (path) => {
+    await writeFile(path, "{}");
+    await writeFile(`${path}.lock`, "999\n");
+    await assert.rejects(
+      updateManifest("og", path, { lockTimeoutMs: 100 }),
+      /取得できません/
+    );
+    assert.equal(await readFile(path, "utf8"), "{}");
+    assert.equal(await readFile(`${path}.lock`, "utf8"), "999\n");
+  });
+});
+
 test("不正 JSON のときは停止し、ファイルを書き換えない", async () => {
   await withTempManifest(async (path) => {
     const broken = '{"how-to-play-video": {';

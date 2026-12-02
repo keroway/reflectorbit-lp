@@ -55,3 +55,7 @@ playwright-report/
 
 # hyperframes 0.9 の生成作業ファイル
 video/*/.hyperframes/
+
+# asset-manifest.json の更新中ファイル (中断時に残りうる)
+asset-manifest.json.lock
+asset-manifest.json.tmp

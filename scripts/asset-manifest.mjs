@@ -15,8 +15,16 @@
 //   node scripts/asset-manifest.mjs verify        # 照合（CI 用。乖離があれば exit 1）
 //   node scripts/asset-manifest.mjs update <key>  # 記録（gen スクリプトが呼ぶ）
 import { createHash } from "node:crypto";
-import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import {
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -211,14 +219,50 @@ export async function findMismatchedOutputs(key, recorded, baseDir = root) {
   return Object.keys(actual).filter((o) => recorded?.[o] !== actual[o]);
 }
 
-export async function updateManifest(key, path = manifestPath) {
-  const manifest = await readManifest(path);
-  manifest[key] = {
-    source_hash: await computeSourceHash(key),
-    output_hashes: await computeOutputHashes(key),
-    generated_at: new Date().toISOString(),
-  };
-  await writeFile(path, `${JSON.stringify(manifest, null, 2)}\n`);
+// プロセスをまたいで読み取り・マージ・保存を直列化する (#476)。
+// 排他作成 (wx) できたプロセスだけが進む。古いロックの自動削除は、削除どうしが
+// 競合して排他が崩れるため行わず、タイムアウトで停止して手動削除を案内する。
+async function withManifestLock(path, timeoutMs, fn) {
+  const lockFile = `${path}.lock`;
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      await writeFile(lockFile, `${process.pid}\n`, { flag: "wx" });
+      break;
+    } catch (e) {
+      if (e?.code !== "EEXIST") throw e;
+      if (Date.now() >= deadline) {
+        throw new Error(
+          `${lockFile} を取得できません。他の生成コマンドが実行中でなければ削除してください`
+        );
+      }
+      await sleep(50);
+    }
+  }
+  try {
+    return await fn();
+  } finally {
+    await rm(lockFile, { force: true });
+  }
+}
+
+export async function updateManifest(
+  key,
+  path = manifestPath,
+  { lockTimeoutMs = 30_000 } = {}
+) {
+  await withManifestLock(path, lockTimeoutMs, async () => {
+    const manifest = await readManifest(path);
+    manifest[key] = {
+      source_hash: await computeSourceHash(key),
+      output_hashes: await computeOutputHashes(key),
+      generated_at: new Date().toISOString(),
+    };
+    // 同じディレクトリの一時ファイルから rename し、書きかけの JSON を見せない。
+    const tmpPath = `${path}.tmp`;
+    await writeFile(tmpPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    await rename(tmpPath, path);
+  });
   console.log(`updated ${path} (${key})`);
 }
 

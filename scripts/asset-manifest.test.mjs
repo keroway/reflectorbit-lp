@@ -79,6 +79,21 @@ test("ロックが残っていれば停止し、マニフェストもロック�
   });
 });
 
+test("生成開始後にソースが変わっていれば記録を拒否する (#479)", async () => {
+  await withTempManifest(async (path) => {
+    await writeFile(path, "{}");
+    await assert.rejects(
+      updateManifest("og", path, { expectedSourceHash: "before-change" }),
+      /生成中にソースが変更された/
+    );
+    assert.equal(await readFile(path, "utf8"), "{}");
+    await updateManifest("og", path, {
+      expectedSourceHash: await computeSourceHash("og"),
+    });
+    assert.ok((await readManifest(path)).og.source_hash);
+  });
+});
+
 test("不正 JSON のときは停止し、ファイルを書き換えない", async () => {
   await withTempManifest(async (path) => {
     const broken = '{"how-to-play-video": {';

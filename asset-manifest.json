@@ -7,12 +7,12 @@
     "generated_at": "2026-12-02T16:08:43.225Z"
   },
   "how-to-play-video": {
-    "source_hash": "2a07d96b0ec6747a780e6b693f07af63a227c01c48719ca139a240d763cdfdbe",
+    "source_hash": "b5847ebebf6b8450f3122e053f0384bda393b73644c4f3681059655fbcdb9920",
     "output_hashes": {
       "public/videos/how-to-play.mp4": "98c80307a5ac198160dfd52bd39c81e43d1dbd1bf9c39f0595b00b0db41acf1e",
-      "public/videos/how-to-play.webm": "bb8ab2443512d24aabdc71d6fa98b6421f4dbedbd08aa46476f010c051d36cb9",
+      "public/videos/how-to-play.webm": "a79d6db163b1f02d6856de33d2879ae60230c58088d90e39df1f58313c914b7a",
       "public/videos/how-to-play-poster.jpg": "03c944c3947393e8a8c2935dffca2ac978e8cc3e0f7486bd23ee3b8a869cc84e"
     },
-    "generated_at": "2026-12-02T20:39:17.569Z"
+    "generated_at": "2026-12-02T22:09:31.732Z"
   }
 }

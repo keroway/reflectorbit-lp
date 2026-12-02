@@ -59,3 +59,6 @@ video/*/.hyperframes/
 # asset-manifest.json の更新中ファイル (中断時に残りうる)
 asset-manifest.json.lock
 asset-manifest.json.tmp
+
+# How to Play 動画の一時生成先 (強制終了時に残りうる)
+.how-to-play-tmp-*/

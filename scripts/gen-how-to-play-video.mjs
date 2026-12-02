@@ -13,7 +13,7 @@
 import { execFileSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { updateManifest } from "./asset-manifest.mjs";
+import { computeSourceHash, updateManifest } from "./asset-manifest.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -27,6 +27,9 @@ function run(command, args) {
   console.log(`$ ${command} ${args.join(" ")}`);
   execFileSync(command, args, { stdio: "inherit" });
 }
+
+// 最初のレンダリング前のソースハッシュを控え、生成中に変わった場合は記録させない (#481)。
+const sourceHash = await computeSourceHash("how-to-play-video");
 
 run("npx", [
   "--no-install",
@@ -57,4 +60,6 @@ console.log(`wrote ${webmPath}`);
 console.log(`wrote ${posterPath}`);
 // ソース一式のハッシュを記録し、CI の asset-drift(再生成ではなくハッシュ照合)が
 // 「ソース編集後に生成コマンドが実行されたか」を環境非依存に検証できるようにする (#185)
-await updateManifest("how-to-play-video");
+await updateManifest("how-to-play-video", undefined, {
+  expectedSourceHash: sourceHash,
+});

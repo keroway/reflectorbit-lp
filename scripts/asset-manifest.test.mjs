@@ -1,12 +1,14 @@
 // asset-manifest.mjs の readManifest / updateManifest の回帰テスト (#280)。
 // 実行: node --test scripts/asset-manifest.test.mjs
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
+  computeOutputHashes,
   computeSourceHash,
+  findMismatchedOutputs,
   readManifest,
   resolveDependencyVersions,
   updateManifest,
@@ -204,6 +206,26 @@ test("複数バージョン共存時もルート importer の参照先が変わ�
     await hashWithLock("og", lock("0.35.5", "0.8.1", both, "0.35.5")),
     await hashWithLock("og", lock("0.35.5", "0.8.1", both, "0.35.4"))
   );
+});
+
+test("生成物が別の非空ファイルに置き換わると不一致として返す (#473)", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "asset-output-"));
+  try {
+    const output = "public/og-default.png";
+    await mkdir(join(dir, "public"));
+    await writeFile(join(dir, output), "generated");
+    const recorded = await computeOutputHashes("og", dir);
+    assert.deepEqual(await findMismatchedOutputs("og", recorded, dir), []);
+    await writeFile(join(dir, output), "<svg>replaced</svg>");
+    assert.deepEqual(await findMismatchedOutputs("og", recorded, dir), [
+      output,
+    ]);
+    assert.deepEqual(await findMismatchedOutputs("og", undefined, dir), [
+      output,
+    ]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test("無関係な推移依存として別バージョンが追加されてもハッシュは変わらない (#406)", async () => {

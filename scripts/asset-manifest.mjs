@@ -13,7 +13,8 @@
 //
 // 使い方:
 //   node scripts/asset-manifest.mjs verify        # 照合（CI 用。乖離があれば exit 1）
-//   node scripts/asset-manifest.mjs update <key>  # 記録（gen スクリプトが呼ぶ）
+//   node scripts/asset-manifest.mjs update <key>  # 記録（gen スクリプトが呼ぶ。
+//     生成スクリプトの無い trailer / screenshots は差し替え後に手動で実行する）
 import { createHash } from "node:crypto";
 import {
   readdir,
@@ -59,8 +60,8 @@ const SOURCE_SETS = {
 //
 // trailer / screenshots は SOURCE_SETS を持たない（本体リポジトリ由来のコミット済み
 // 静的アセットで生成スクリプトが無いため、ソースハッシュとの照合は不可能）。
-// 欠落・空ファイル検知のみで、意図しない削除・破損を asset-drift.yml でカバーする
-// （trailer は #270、screenshots は #276）。
+// 欠落・空ファイル（trailer は #270、screenshots は #276）と、生成物ハッシュの照合で
+// 非空の別ファイルへの置換 (#477) を asset-drift.yml でカバーする。
 const EXPECTED_OUTPUTS = {
   og: ["public/og-default.png"],
   "how-to-play-video": [
@@ -88,6 +89,9 @@ const REGEN_COMMANDS = {
   trailer: "docs/video.md の Track A 節の手順で撮影・エンコードし直して",
   screenshots: "ゲーム本体リポジトリからスクリーンショットを撮り直して",
 };
+
+// 生成コマンドを持たないキーを意図して差し替えたときの記録コマンド (#477)。
+const recordCommand = (key) => `node scripts/asset-manifest.mjs update ${key}`;
 
 async function listFiles(path) {
   const abs = resolve(root, path);
@@ -253,8 +257,13 @@ export async function updateManifest(
 ) {
   await withManifestLock(path, lockTimeoutMs, async () => {
     const manifest = await readManifest(path);
+    if (!(key in EXPECTED_OUTPUTS)) {
+      throw new Error(`unknown manifest key: ${key}`);
+    }
     manifest[key] = {
-      source_hash: await computeSourceHash(key),
+      ...(key in SOURCE_SETS && {
+        source_hash: await computeSourceHash(key),
+      }),
       output_hashes: await computeOutputHashes(key),
       generated_at: new Date().toISOString(),
     };
@@ -288,10 +297,9 @@ async function verify() {
     const recorded = manifest[key]?.source_hash;
     const actual = hasSourceSet ? await computeSourceHash(key) : null;
     const missingOutputs = await findMissingOutputs(key);
-    // 生成コマンドを持たないキー（trailer / screenshots）はハッシュを記録しない。
     // 欠落・空があるときは読み込めないため、そちらの報告を優先する。
     const mismatchedOutputs =
-      hasSourceSet && missingOutputs.length === 0
+      missingOutputs.length === 0
         ? await findMismatchedOutputs(key, manifest[key]?.output_hashes)
         : [];
     if (
@@ -312,8 +320,11 @@ async function verify() {
       );
     }
     if (mismatchedOutputs.length > 0) {
+      const action = hasSourceSet
+        ? `ローカルで ${REGEN_COMMANDS[key]} を実行して、生成物と asset-manifest.json をコミットしてください。`
+        : `意図した差し替えなら ${recordCommand(key)} を実行して asset-manifest.json をコミットし、そうでなければファイルを元に戻してください。`;
       console.error(
-        `::error::${key}: 生成物がマニフェストの記録と一致しません (${mismatchedOutputs.join(", ")})。ローカルで ${REGEN_COMMANDS[key]} を実行して、生成物と asset-manifest.json をコミットしてください。`
+        `::error::${key}: 生成物がマニフェストの記録と一致しません (${mismatchedOutputs.join(", ")})。${action}`
       );
     }
     if (hasSourceSet && recorded !== actual) {

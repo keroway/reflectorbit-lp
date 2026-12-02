@@ -78,6 +78,9 @@ Cloudflare Pages の `pnpm run build` では再生成しない）に揃える。
   ffmpeg -i public/videos/trailer.mp4 -vf "select=eq(n\,30)" -frames:v 1 -q:v 3 public/videos/trailer-poster.jpg
   ```
 
+- 差し替えたら `node scripts/asset-manifest.mjs update trailer` を実行し、`asset-manifest.json` も
+  コミットする（記録と一致しないと `asset-drift` が失敗する）。
+
 ### 実装仕様
 
 - `PlayableDemo.astro` と同じ「ファサード起動」パターンを踏襲する:

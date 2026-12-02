@@ -23,6 +23,9 @@ pnpm run test:asset-manifest  # asset-manifest.mjs の回帰テスト（CI: ci.y
 pnpm run asset:verify       # 生成アセット（OGP画像・How to Play動画）とソース・生成物の同期をハッシュ照合で検証（CI: asset-drift.yml。関連パスを変更した PR + 週次）
 ```
 
+トレーラーとスクリーンショットは生成スクリプトが無いため、意図して差し替えたときは
+`node scripts/asset-manifest.mjs update trailer`（または `update screenshots`）で出力ハッシュを記録する。
+
 ## ディレクトリ概要
 
 ```text

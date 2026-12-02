@@ -1,10 +1,12 @@
 // asset-manifest.mjs の readManifest / updateManifest の回帰テスト (#280)。
 // 実行: node --test scripts/asset-manifest.test.mjs
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   computeOutputHashes,
   computeSourceHash,
@@ -258,6 +260,48 @@ test("生成物が別の非空ファイルに置き換わると不一致とし�
     assert.deepEqual(await findMismatchedOutputs("og", undefined, dir), [
       output,
     ]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// スクリプトは自身の位置からルートを決めるため、一時ディレクトリへ複製して CLI を実行する。
+test("trailer / screenshots が非空の別ファイルに置き換わると verify が失敗する (#477)", async () => {
+  const repo = fileURLToPath(new URL("..", import.meta.url));
+  const dir = await mkdtemp(join(tmpdir(), "asset-verify-"));
+  try {
+    for (const path of ["public", "video", "scripts", "pnpm-lock.yaml"]) {
+      await cp(join(repo, path), join(dir, path), { recursive: true });
+    }
+    const run = (...args) =>
+      spawnSync(
+        process.execPath,
+        [join(dir, "scripts/asset-manifest.mjs"), ...args],
+        { encoding: "utf8" }
+      );
+    for (const key of ["og", "how-to-play-video", "trailer", "screenshots"]) {
+      assert.equal(run("update", key).status, 0);
+    }
+    assert.equal(run("verify").status, 0);
+
+    const replaced = {
+      trailer: "public/videos/trailer.mp4",
+      screenshots: "public/screenshots/screenshot-playing.png",
+    };
+    for (const path of Object.values(replaced)) {
+      await writeFile(join(dir, path), "not a media file");
+    }
+    const failed = run("verify");
+    assert.equal(failed.status, 1);
+    for (const path of Object.values(replaced)) {
+      assert.ok(failed.stderr.includes(path), failed.stderr);
+    }
+
+    // 意図した差し替えは、生成元が無くても記録し直せば通る。
+    for (const key of Object.keys(replaced)) {
+      assert.equal(run("update", key).status, 0);
+    }
+    assert.equal(run("verify").status, 0);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

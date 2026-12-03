@@ -40,7 +40,11 @@ const OUTPUTS = [
 ];
 const PREVIOUS = ["previous", "previous", "previous"];
 
-async function generate({ editDuringRender = false, failOn = "" }) {
+async function generate({
+  editDuringRender = false,
+  failOn = "",
+  initialManifest = "{}",
+}) {
   const dir = await mkdtemp(join(tmpdir(), "gen-video-"));
   try {
     for (const path of [
@@ -60,7 +64,7 @@ async function generate({ editDuringRender = false, failOn = "" }) {
       await writeFile(join(dir, "bin", name), FAKE_COMMAND);
       await chmod(join(dir, "bin", name), 0o755);
     }
-    await writeFile(join(dir, "asset-manifest.json"), "{}");
+    await writeFile(join(dir, "asset-manifest.json"), initialManifest);
     const error = await execFileAsync(
       process.execPath,
       [join(dir, "scripts/gen-how-to-play-video.mjs")],
@@ -85,7 +89,7 @@ async function generate({ editDuringRender = false, failOn = "" }) {
     const leftovers = (await readdir(dir)).filter((n) =>
       n.startsWith(".how-to-play-tmp-")
     );
-    return { error, manifest: JSON.parse(manifest), outputs, leftovers };
+    return { error, manifest, outputs, leftovers };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -96,7 +100,17 @@ test("素材が変わらなければ記録する", async () => {
   assert.equal(error, null);
   assert.deepEqual(outputs, ["rendered", "rendered", "rendered"]);
   assert.deepEqual(leftovers, []);
-  assert.ok(manifest["how-to-play-video"].source_hash);
+  assert.ok(JSON.parse(manifest)["how-to-play-video"].source_hash);
+});
+
+test("マニフェストが不正なら既存の生成物とマニフェストを残す (#485)", async () => {
+  const { error, manifest, outputs, leftovers } = await generate({
+    initialManifest: "{",
+  });
+  assert.match(error.stderr, /不正な JSON/);
+  assert.equal(manifest, "{");
+  assert.deepEqual(outputs, PREVIOUS);
+  assert.deepEqual(leftovers, []);
 });
 
 test("MP4 と WebM の間で素材が変わったら記録を拒否する (#481)", async () => {
@@ -104,7 +118,7 @@ test("MP4 と WebM の間で素材が変わったら記録を拒否する (#481)
     editDuringRender: true,
   });
   assert.match(error.stderr, /生成中にソースが変更された/);
-  assert.deepEqual(manifest, {});
+  assert.equal(manifest, "{}");
   assert.deepEqual(outputs, PREVIOUS);
 });
 
@@ -116,7 +130,7 @@ for (const [step, failOn] of [
     const { error, manifest, outputs, leftovers } = await generate({ failOn });
     assert.ok(error);
     assert.deepEqual(outputs, PREVIOUS);
-    assert.deepEqual(manifest, {});
+    assert.equal(manifest, "{}");
     assert.deepEqual(leftovers, []);
   });
 }

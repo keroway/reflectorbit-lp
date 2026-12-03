@@ -1,18 +1,18 @@
 {
   "og": {
-    "source_hash": "8ce1a56efdf47febd64735a0df6582955b3c8fd8dcf8ca59499b565d18d06514",
+    "source_hash": "98fe41642a690268869ca0531cf648ce48b8b94852edb7ebae7192744f1d3166",
     "output_hashes": {
       "public/og-default.png": "84bb3b20a09e6c8fe81983030fe24f77983bafc4d91aaf7bd2e332e27447f927"
     },
-    "generated_at": "2026-12-02T16:08:43.225Z"
+    "generated_at": "2026-12-03T00:08:51.604Z"
   },
   "how-to-play-video": {
-    "source_hash": "b5847ebebf6b8450f3122e053f0384bda393b73644c4f3681059655fbcdb9920",
+    "source_hash": "72da638795c647cf1139775874849777056123feee25e5bb50c8a49e972a054b",
     "output_hashes": {
       "public/videos/how-to-play.mp4": "98c80307a5ac198160dfd52bd39c81e43d1dbd1bf9c39f0595b00b0db41acf1e",
-      "public/videos/how-to-play.webm": "a79d6db163b1f02d6856de33d2879ae60230c58088d90e39df1f58313c914b7a",
+      "public/videos/how-to-play.webm": "1163735f4a2c082604842471ceb730ddb95c45c2be0a26c7b0e4a0791a2e53d0",
       "public/videos/how-to-play-poster.jpg": "03c944c3947393e8a8c2935dffca2ac978e8cc3e0f7486bd23ee3b8a869cc84e"
     },
-    "generated_at": "2026-12-02T22:09:31.732Z"
+    "generated_at": "2026-12-03T00:09:17.107Z"
   }
 }

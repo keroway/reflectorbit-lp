@@ -68,29 +68,24 @@ try {
     poster.tmp,
   ]);
 
-  // 反映の途中で失敗しないよう、全出力と素材を先に検証する。
+  // 反映の途中で失敗しないよう、全出力を先に検証する。
   for (const { tmp } of outputs) {
     if ((await stat(tmp)).size === 0) {
       throw new Error(`生成物が空です: ${basename(tmp)}`);
     }
   }
-  if ((await computeSourceHash("how-to-play-video")) !== sourceHash) {
-    throw new Error(
-      "how-to-play-video: 生成中にソースが変更されたため記録しません。pnpm run video:howtoplay:gen を再実行してください"
-    );
-  }
-  for (const { tmp, path } of outputs) {
-    await rename(tmp, path);
-  }
+  // ソース一式のハッシュを記録し、CI の asset-drift(再生成ではなくハッシュ照合)が
+  // 「ソース編集後に生成コマンドが実行されたか」を環境非依存に検証できるようにする (#185)
+  // updateManifest はマニフェストと素材の検証が通った場合だけ publish を呼ぶ (#485)。
+  await updateManifest("how-to-play-video", undefined, {
+    expectedSourceHash: sourceHash,
+    publish: async () => {
+      for (const { tmp, path } of outputs) {
+        await rename(tmp, path);
+        console.log(`wrote ${path}`);
+      }
+    },
+  });
 } finally {
   await rm(tmpDir, { recursive: true, force: true });
 }
-
-console.log(`wrote ${mp4Path}`);
-console.log(`wrote ${webmPath}`);
-console.log(`wrote ${posterPath}`);
-// ソース一式のハッシュを記録し、CI の asset-drift(再生成ではなくハッシュ照合)が
-// 「ソース編集後に生成コマンドが実行されたか」を環境非依存に検証できるようにする (#185)
-await updateManifest("how-to-play-video", undefined, {
-  expectedSourceHash: sourceHash,
-});

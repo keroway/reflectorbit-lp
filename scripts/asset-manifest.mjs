@@ -249,7 +249,7 @@ async function withManifestLock(path, timeoutMs, fn) {
 export async function updateManifest(
   key,
   path = manifestPath,
-  { lockTimeoutMs = 30_000, expectedSourceHash } = {}
+  { lockTimeoutMs = 30_000, expectedSourceHash, publish } = {}
 ) {
   await withManifestLock(path, lockTimeoutMs, async () => {
     const manifest = await readManifest(path);
@@ -260,6 +260,8 @@ export async function updateManifest(
         `${key}: 生成中にソースが変更されたため記録しません。${REGEN_COMMANDS[key]} を再実行してください`
       );
     }
+    // 公開用パスへの反映は、マニフェストの読み取りと検証が通ってから行う (#485)。
+    await publish?.();
     manifest[key] = {
       source_hash: sourceHash,
       output_hashes: await computeOutputHashes(key),

@@ -19,8 +19,13 @@ const png = await sharp(svg, { density: 192 })
   .png({ compressionLevel: 9 })
   .toBuffer();
 
-await writeFile(pngPath, png);
-console.log(`wrote ${pngPath} (${png.length} bytes)`);
 // ソース一式のハッシュを記録し、CI の asset-drift(再生成ではなくハッシュ照合)が
 // 「ソース編集後に生成コマンドが実行されたか」を環境非依存に検証できるようにする (#185)
-await updateManifest("og", undefined, { expectedSourceHash: sourceHash });
+// PNG の書き出しは、マニフェストを読めた後に publish で行う (#485)。
+await updateManifest("og", undefined, {
+  expectedSourceHash: sourceHash,
+  publish: async () => {
+    await writeFile(pngPath, png);
+    console.log(`wrote ${pngPath} (${png.length} bytes)`);
+  },
+});

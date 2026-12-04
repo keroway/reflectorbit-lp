@@ -626,6 +626,17 @@ test("list-style 系の画像関数内の色名は検出する (#462)", () => {
   );
 });
 
+test("list-style の var() 参照名は色名として誤検出せず、フォールバックは検査する (#490)", () => {
+  assert.deepEqual(
+    checkCss(".x { --red: square; list-style: var(--red); }"),
+    []
+  );
+  assert.deepEqual(
+    checkCss(".x { list-style: var(--marker, linear-gradient(red, blue)); }"),
+    ["red", "blue"]
+  );
+});
+
 test("counter() / counters() のスタイル引数は色名として誤検出しない (#402)", () => {
   const def = '@counter-style red { system: cyclic; symbols: "*"; } ';
   assert.deepEqual(

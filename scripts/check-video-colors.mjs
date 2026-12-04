@@ -564,6 +564,11 @@ function dropTopLevelIdentifiers(value) {
   return out;
 }
 
+// `var(--x)` の参照名を除く。識別子は非 ASCII 文字（U+0080 以上）も含む (#437)。
+function dropVarNames(value) {
+  return value.replace(/var\(\s*--[\w\u0080-￿-]+/gi, "var(");
+}
+
 // 色名検査の対象テキストを返す。プロパティ名（`--brand-blue` 等）、`var(--x)` の
 // 参照識別子、色を値に取らないプロパティの宣言は色ではないため除く。
 // 値の位置（`color: blue` / `--brand-blue: blue`）は残す。
@@ -579,15 +584,12 @@ function namedColorScope(declarations) {
     if (property === "list-style") {
       // 短縮形はカウンタースタイル名（括弧の外の識別子）だけ除き、
       // 画像関数（`linear-gradient(red, blue)` 等）の中身は検査する (#462)
-      kept.push(dropTopLevelIdentifiers(decl.slice(colon + 1)));
+      kept.push(dropTopLevelIdentifiers(dropVarNames(decl.slice(colon + 1))));
       continue;
     }
     if (NON_COLOR_PROPERTIES.has(property)) continue;
     kept.push(
-      decl
-        .slice(colon + 1)
-        // 識別子は非 ASCII 文字（U+0080 以上）も含む (#437)
-        .replace(/var\(\s*--[\w\u0080-￿-]+/gi, "var(")
+      dropVarNames(decl.slice(colon + 1))
         .replace(/\b(anchor(?:-size)?)\(\s*--[\w\u0080-￿-]+/gi, "$1(")
         // 先頭のカウンター名と、後続のスタイル引数（独自 @counter-style 名）を除く
         .replace(/\b(counters?)\(\s*[\w\u0080-￿-]+(?:\s*,[^()]*)?/gi, "$1(")

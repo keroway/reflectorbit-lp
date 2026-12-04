@@ -246,6 +246,39 @@ async function withManifestLock(path, timeoutMs, fn) {
   }
 }
 
+// 現在の生成物を控える。存在しないものは null（復元時は削除する）。
+async function snapshotOutputs(key) {
+  return Promise.all(
+    EXPECTED_OUTPUTS[key].map(async (output) => {
+      const path = resolve(root, output);
+      try {
+        return { path, content: await readFile(path) };
+      } catch (e) {
+        if (e?.code === "ENOENT") return { path, content: null };
+        throw e;
+      }
+    })
+  );
+}
+
+// 控えた内容と違う生成物だけを戻す。1 件の失敗で残りを諦めない (#487)。
+async function restoreOutputs(snapshot) {
+  const failed = [];
+  for (const { path, content } of snapshot) {
+    try {
+      if (content === null) {
+        await rm(path, { force: true });
+        continue;
+      }
+      const current = await readFile(path).catch(() => null);
+      if (!current?.equals(content)) await writeFile(path, content);
+    } catch (e) {
+      failed.push(`${path}: ${e.message}`);
+    }
+  }
+  return failed;
+}
+
 export async function updateManifest(
   key,
   path = manifestPath,
@@ -261,16 +294,31 @@ export async function updateManifest(
       );
     }
     // 公開用パスへの反映は、マニフェストの読み取りと検証が通ってから行う (#485)。
-    await publish?.();
-    manifest[key] = {
-      source_hash: sourceHash,
-      output_hashes: await computeOutputHashes(key),
-      generated_at: new Date().toISOString(),
-    };
+    // 反映や保存に失敗したら生成物を戻し、旧マニフェストとの整合を保つ (#487)。
+    const snapshot = publish ? await snapshotOutputs(key) : [];
     // 同じディレクトリの一時ファイルから rename し、書きかけの JSON を見せない。
     const tmpPath = `${path}.tmp`;
-    await writeFile(tmpPath, `${JSON.stringify(manifest, null, 2)}\n`);
-    await rename(tmpPath, path);
+    try {
+      await publish?.();
+      manifest[key] = {
+        source_hash: sourceHash,
+        output_hashes: await computeOutputHashes(key),
+        generated_at: new Date().toISOString(),
+      };
+      await writeFile(tmpPath, `${JSON.stringify(manifest, null, 2)}\n`);
+      await rename(tmpPath, path);
+    } catch (e) {
+      const failed = await restoreOutputs(snapshot);
+      // 後始末の失敗で元のエラーを隠さない。
+      await rm(tmpPath, { force: true }).catch(() => {});
+      if (failed.length > 0) {
+        throw new Error(
+          `${e.message}\n生成物を復元できませんでした。git で戻してください:\n${failed.join("\n")}`,
+          { cause: e }
+        );
+      }
+      throw e;
+    }
   });
   console.log(`updated ${path} (${key})`);
 }

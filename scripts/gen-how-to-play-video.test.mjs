@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
@@ -33,6 +33,18 @@ if (process.env.EDIT_STYLE && out.endsWith(".mp4")) {
 }
 `;
 
+// 公開用パスの WebM への rename だけを失敗させる (#487)。
+const FAIL_WEBM_RENAME = `
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+const rename = fs.promises.rename;
+fs.promises.rename = async (from, to) => {
+  if (to.endsWith("how-to-play.webm")) throw new Error("EACCES: injected");
+  return rename(from, to);
+};
+syncBuiltinESMExports();
+`;
+
 const OUTPUTS = [
   "how-to-play.mp4",
   "how-to-play.webm",
@@ -44,6 +56,8 @@ async function generate({
   editDuringRender = false,
   failOn = "",
   initialManifest = "{}",
+  failWebmRename = false,
+  blockManifestTmp = false,
 }) {
   const dir = await mkdtemp(join(tmpdir(), "gen-video-"));
   try {
@@ -65,9 +79,18 @@ async function generate({
       await chmod(join(dir, "bin", name), 0o755);
     }
     await writeFile(join(dir, "asset-manifest.json"), initialManifest);
+    if (blockManifestTmp) await mkdir(join(dir, "asset-manifest.json.tmp"));
+    const preload = [];
+    if (failWebmRename) {
+      await writeFile(join(dir, "fail-rename.mjs"), FAIL_WEBM_RENAME);
+      preload.push(
+        "--import",
+        pathToFileURL(join(dir, "fail-rename.mjs")).href
+      );
+    }
     const error = await execFileAsync(
       process.execPath,
-      [join(dir, "scripts/gen-how-to-play-video.mjs")],
+      [...preload, join(dir, "scripts/gen-how-to-play-video.mjs")],
       {
         env: {
           ...process.env,
@@ -121,6 +144,19 @@ test("MP4 と WebM の間で素材が変わったら記録を拒否する (#481)
   assert.equal(manifest, "{}");
   assert.deepEqual(outputs, PREVIOUS);
 });
+
+for (const [step, options] of [
+  ["WebM の反映", { failWebmRename: true }],
+  ["マニフェストの書き込み", { blockManifestTmp: true }],
+]) {
+  test(`${step}に失敗したら既存の生成物とマニフェストを戻す (#487)`, async () => {
+    const { error, manifest, outputs, leftovers } = await generate(options);
+    assert.match(error.stderr, /EACCES: injected|EISDIR/);
+    assert.deepEqual(outputs, PREVIOUS);
+    assert.equal(manifest, "{}");
+    assert.deepEqual(leftovers, []);
+  });
+}
 
 for (const [step, failOn] of [
   ["WebM 生成", ".webm"],

@@ -13,7 +13,7 @@
 //
 // 使い方:
 //   node scripts/asset-manifest.mjs verify        # 照合（CI 用。乖離があれば exit 1）
-//   node scripts/asset-manifest.mjs update <key>  # 記録（gen スクリプトが呼ぶ）
+// 記録の CLI は持たない。再生成せずに記録すると古い生成物が同期済みになるため、\n// 記録は gen スクリプトが updateManifest の publish で反映と一体で行う (#489)。
 import { createHash } from "node:crypto";
 import {
   readdir,
@@ -388,14 +388,7 @@ async function verify() {
 const command = process.argv[2];
 if (command === "verify") {
   await verify();
-} else if (command === "update") {
-  const key = process.argv[3];
-  if (!key) {
-    console.error("usage: node scripts/asset-manifest.mjs update <key>");
-    process.exit(2);
-  }
-  await updateManifest(key);
 } else if (command !== undefined) {
-  console.error("usage: node scripts/asset-manifest.mjs <verify|update <key>>");
+  console.error("usage: node scripts/asset-manifest.mjs verify");
   process.exit(2);
 }

@@ -1,10 +1,12 @@
 // asset-manifest.mjs の readManifest / updateManifest の回帰テスト (#280)。
 // 実行: node --test scripts/asset-manifest.test.mjs
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   computeOutputHashes,
   computeSourceHash,
@@ -276,6 +278,20 @@ test("生成物が別の非空ファイルに置き換わると不一致とし�
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("CLI の update は拒否し、マニフェストを書き換えない (#489)", async () => {
+  const manifest = new URL("../asset-manifest.json", import.meta.url);
+  const before = await readFile(manifest, "utf8");
+  const script = fileURLToPath(
+    new URL("./asset-manifest.mjs", import.meta.url)
+  );
+  const result = spawnSync(process.execPath, [script, "update", "og"], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /usage: .* verify/);
+  assert.equal(await readFile(manifest, "utf8"), before);
 });
 
 test("無関係な推移依存として別バージョンが追加されてもハッシュは変わらない (#406)", async () => {

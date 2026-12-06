@@ -1,10 +1,10 @@
 {
   "og": {
-    "source_hash": "98fe41642a690268869ca0531cf648ce48b8b94852edb7ebae7192744f1d3166",
+    "source_hash": "086935e1c8be3277889ab3345de7b8ae09f6447ca5ca73779be1c2b22d249bb4",
     "output_hashes": {
       "public/og-default.png": "84bb3b20a09e6c8fe81983030fe24f77983bafc4d91aaf7bd2e332e27447f927"
     },
-    "generated_at": "2026-12-03T00:08:51.604Z"
+    "generated_at": "2026-12-06T19:39:38.676Z"
   },
   "how-to-play-video": {
     "source_hash": "72da638795c647cf1139775874849777056123feee25e5bb50c8a49e972a054b",

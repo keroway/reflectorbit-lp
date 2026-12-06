@@ -8,6 +8,7 @@ import { join, win32 } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  assertInstalledVersion,
   computeOutputHashes,
   computeSourceHash,
   findMismatchedOutputs,
@@ -176,6 +177,21 @@ test("ルート importer の解決バージョンを取り出す（peer 付き�
   assert.deepEqual(
     resolveDependencyVersions(lock("0.35.5", "0.8.1"), ["sharp"]),
     ["root:sharp@0.35.5\n"]
+  );
+});
+
+test("インストール済みの版が lockfile の解決値と違えば例外にする (#495)", () => {
+  assert.doesNotThrow(() =>
+    assertInstalledVersion(lock("0.35.5", "0.8.1"), "sharp", "0.35.5")
+  );
+  assert.throws(
+    () =>
+      assertInstalledVersion(
+        lock("0.35.5", "0.8.1", "", "0.35.6"),
+        "sharp",
+        "0.35.5"
+      ),
+    /0\.35\.5.*0\.35\.6.*frozen-lockfile/s
   );
 });
 

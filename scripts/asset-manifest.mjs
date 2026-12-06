@@ -23,7 +23,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
@@ -89,6 +89,8 @@ const REGEN_COMMANDS = {
   screenshots: "ゲーム本体リポジトリからスクリーンショットを撮り直して",
 };
 
+const IGNORED_FILE_NAMES = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
+
 async function listFiles(path) {
   const abs = resolve(root, path);
   const info = await stat(abs);
@@ -101,6 +103,9 @@ async function listFiles(path) {
       // hyperframes 0.9 系は生成時に video-state 等の作業ファイルを .hyperframes/ へ
       // 書き出す（コミットしない）。ソースではないのでハッシュから除外する。
       .filter((f) => !f.split(sep).includes(".hyperframes"))
+      // OS が作るローカル作業ファイルは Git が無視するのでソースではない (#494)。
+      // 含めると手元と CI でハッシュが食い違う。
+      .filter((f) => !IGNORED_FILE_NAMES.has(basename(f)))
   );
 }
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -13,6 +13,7 @@ import {
   findMismatchedOutputs,
   readManifest,
   resolveDependencyVersions,
+  toPosixPath,
   updateManifest,
 } from "./asset-manifest.mjs";
 
@@ -274,6 +275,13 @@ test("OS のローカル作業ファイルはソースハッシュに影響せ�
     await rm(junk, { force: true });
     await rm(real, { force: true });
   }
+});
+
+test("ハッシュ入力の相対パスは Windows 形式でも POSIX 形式と同じになる (#498)", () => {
+  const winRel = win32.relative("C:\\repo", "C:\\repo\\scripts\\og\\a.svg");
+  assert.equal(winRel, "scripts\\og\\a.svg");
+  assert.equal(toPosixPath(winRel, win32.sep), "scripts/og/a.svg");
+  assert.equal(toPosixPath("scripts/og/a.svg", "/"), "scripts/og/a.svg");
 });
 
 test("生成物が別の非空ファイルに置き換わると不一致として返す (#473)", async () => {

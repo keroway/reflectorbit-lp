@@ -163,6 +163,12 @@ function unquote(s) {
   return s.replace(/^['"]|['"]$/g, "");
 }
 
+// ハッシュ入力の相対パスは OS のパス区切りに依存させない (#498)。
+// Windows 形式（バックスラッシュ）で記録しても POSIX 側の照合と同じ値にする。
+export function toPosixPath(p, separator = sep) {
+  return separator === "/" ? p : p.split(separator).join("/");
+}
+
 export async function computeSourceHash(key, lockfile = lockPath) {
   const sources = SOURCE_SETS[key];
   if (!sources) throw new Error(`unknown manifest key: ${key}`);
@@ -171,7 +177,7 @@ export async function computeSourceHash(key, lockfile = lockPath) {
     files.map(async (abs) => {
       const content = await readFile(abs);
       const digest = createHash("sha256").update(content).digest("hex");
-      return `${relative(root, abs)}\n${digest}\n`;
+      return `${toPosixPath(relative(root, abs))}\n${digest}\n`;
     })
   );
   const deps = DEPENDENCY_SETS[key] ?? [];

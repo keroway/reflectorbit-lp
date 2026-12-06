@@ -9,24 +9,30 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const videoDir = resolve(root, "video");
 
-// docs/design.md の表に載っているブランドカラー（hex, 小文字）。
-// 色を足す・変えるときは docs/design.md の表と同時に更新すること。
-const ALLOWED_HEX = new Set([
-  "adbdff", // Core / Primary
-  "ff33cc", // Shield / Secondary
-  "ffe61a", // Combo / Gold
-  "ff801a", // Meteor / Orange
-  "e63333", // Spawner / Danger
-  "991acc", // Heavy / Violet
-  "ffcc4d", // Particle / Spark
-  "0a0a0f", // Background
-  "cccccc", // Text secondary
-  "4dff8c", // Reflected / Emerald
-  "9eff29", // Perfect / Lime
-  "ff2e1f", // Fast / Red-orange
-  "e6e61a", // Arc / Gold
-  "40ff94", // Trail Reflected
-]);
+const designDocPath = resolve(root, "docs", "design.md");
+
+// docs/design.md のブランドカラー表から許可 hex（小文字6桁）を取り出す。
+// 表の行は `| 名前 | \`#RRGGBB\` | ...` で、hex は2列目だけを読む。
+// 用途欄の旧色（`旧シアン #33E6FF`）や本文中の例示色は拾わない (#493)。
+export function parsePaletteHex(markdown) {
+  const palette = new Set();
+  for (const line of markdown.split("\n")) {
+    const cells = line.split("|");
+    // 先頭・末尾の `|` の外側は空文字になるため、2列目は cells[2]
+    const match = /^\s*`#([0-9a-fA-F]{6})`\s*$/.exec(cells[2] ?? "");
+    if (cells.length >= 4 && match) palette.add(match[1].toLowerCase());
+  }
+  if (palette.size === 0) {
+    throw new Error(
+      "docs/design.md のブランドカラー表から hex を1件も取得できませんでした"
+    );
+  }
+  return palette;
+}
+
+export function loadPalette(path = designDocPath) {
+  return parsePaletteHex(readFileSync(path, "utf8"));
+}
 
 // CSS 標準の拡張色名 (transparent / currentcolor を除く)。brand palette は
 // すべて hex 定義のため、これらの名前が使われていれば即ブランド外とみなす。
@@ -625,7 +631,7 @@ function unescapeCss(css) {
   );
 }
 
-export function checkCss(rawCss) {
+export function checkCss(rawCss, palette = loadPalette()) {
   const css = unescapeCss(
     stripUrlsAndStrings(extractDeclarations(stripComments(rawCss)))
   );
@@ -633,7 +639,7 @@ export function checkCss(rawCss) {
 
   for (const match of css.matchAll(/#([0-9a-fA-F]{3,8})\b/g)) {
     const hex = normalizeHex(match[1]);
-    if (hex.length === 6 && !ALLOWED_HEX.has(hex)) {
+    if (hex.length === 6 && !palette.has(hex)) {
       violations.push(`#${match[1]}`);
     }
   }
@@ -657,7 +663,7 @@ export function checkCss(rawCss) {
       rgbChannel(match[2]),
       rgbChannel(match[3])
     );
-    if (!ALLOWED_HEX.has(hex)) {
+    if (!palette.has(hex)) {
       violations.push(match[0]);
     }
   }
@@ -674,7 +680,7 @@ export function checkCss(rawCss) {
       rgbChannel(match[2]),
       rgbChannel(match[3])
     );
-    if (!ALLOWED_HEX.has(hex)) {
+    if (!palette.has(hex)) {
       violations.push(match[0]);
     }
   }
@@ -686,7 +692,7 @@ export function checkCss(rawCss) {
   )) {
     recognized.add(match.index);
     const hex = hslToHex(match[1], match[2]?.toLowerCase(), match[3], match[4]);
-    if (!ALLOWED_HEX.has(hex)) {
+    if (!palette.has(hex)) {
       violations.push(match[0]);
     }
   }
@@ -721,16 +727,17 @@ export function checkCss(rawCss) {
   return violations;
 }
 
-function checkFile(path) {
-  return checkCss(readFileSync(path, "utf8"));
+function checkFile(path, palette) {
+  return checkCss(readFileSync(path, "utf8"), palette);
 }
 
 function main() {
+  const palette = loadPalette();
   const cssFiles = findCssFiles(videoDir);
   let hasViolation = false;
 
   for (const file of cssFiles) {
-    const violations = checkFile(file);
+    const violations = checkFile(file, palette);
     if (violations.length > 0) {
       hasViolation = true;
       console.error(

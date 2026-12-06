@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkCss } from "./check-video-colors.mjs";
+import { checkCss, parsePaletteHex } from "./check-video-colors.mjs";
 
 const ALLOWED_HEX_SAMPLE = "adbdff"; // Core / Primary
 const OFF_BRAND_RED = "ff0000";
@@ -804,6 +804,26 @@ test("文字列内のコメント記号で後続宣言を見逃さない (#338)"
   assert.deepEqual(checkCss(".x { content: '/*'; color: red; --l: '*/'; }"), [
     "red",
   ]);
+});
+
+const SWAPPED_TABLE = [
+  "| 名前 | hex | トークン | 本体定数 | 用途 |",
+  "|---|---|---|---|---|",
+  "| Core / Primary | `#112233` | `--color-rb-core` | `CORE_COLOR` | 旧 `#ADBDFF` から変更 |",
+  "| Background | `#0A0A0F` | `--color-rb-bg` | clear | ほぼ黒 |",
+].join("\n");
+
+test("配色表の hex 列だけを許可色として読む (#493)", () => {
+  const palette = parsePaletteHex(SWAPPED_TABLE);
+  assert.deepEqual([...palette].sort(), ["0a0a0f", "112233"]);
+  // Core を入れ替えた表では新色を許可し、旧色（用途欄の記載）を拒否する
+  assert.deepEqual(checkCss(".x { color: #112233; }", palette), []);
+  assert.deepEqual(checkCss(".x { color: #adbdff; }", palette), ["#adbdff"]);
+  assert.deepEqual(checkCss(".x { color: rgb(17, 34, 51); }", palette), []);
+});
+
+test("配色表から hex を取得できなければ明示的に失敗する (#493)", () => {
+  assert.throws(() => parsePaletteHex("# design\n\n本文 `#ADBDFF` のみ"));
 });
 
 test("実コメントは従来どおり除去し、コメント内の色は無視する (#338)", () => {

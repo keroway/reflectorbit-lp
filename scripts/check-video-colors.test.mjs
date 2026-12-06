@@ -156,6 +156,16 @@ test("パーセント表記の許可色 rgb() は成功として扱う (#246)", 
   assert.deepEqual(checkCss(".probe { color: rgb(67.84% 74.12% 100%); }"), []);
 });
 
+test("符号付き・範囲外の rgb() は表示色へ補正して照合する (#499)", () => {
+  assert.deepEqual(checkCss(".probe { color: rgb(+173 +189 +255); }"), []);
+  assert.deepEqual(checkCss(".probe { color: rgb(173 189 300); }"), []);
+  assert.deepEqual(checkCss(".probe { color: rgb(173, 189, 300); }"), []);
+  assert.deepEqual(checkCss(".probe { color: rgb(+255 0 0); }"), [
+    "rgb(+255 0 0)",
+  ]);
+  assert.deepEqual(checkCss(".probe { color: rgb(-5 0 0); }"), ["rgb(-5 0 0)"]);
+});
+
 test("クラス名の色名は誤検出しない (#248)", () => {
   assert.deepEqual(checkCss(`.red { color: #${ALLOWED_HEX_SAMPLE}; }`), []);
 });

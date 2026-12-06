@@ -256,10 +256,12 @@ function rgbToHex(r, g, b) {
 }
 
 // `50%` のようなパーセント表記は 0-255 レンジへ変換し、整数値はそのまま使う。
+// CSS の表示色と同じく 0-255 へ丸めて範囲補正する (`+173`・`300`・`-5` を含む)。
 function rgbChannel(value) {
-  return value.endsWith("%")
-    ? Math.round((Number.parseFloat(value) / 100) * 255)
+  const raw = value.endsWith("%")
+    ? (Number.parseFloat(value) / 100) * 255
     : Number(value);
+  return Math.min(255, Math.max(0, Math.round(raw)));
 }
 
 function hslToHex(h, unit, s, l) {
@@ -631,7 +633,7 @@ export function checkCss(rawCss) {
   // カンマ区切り (`rgb(255, 0, 0)`)・空白区切り (`rgb(255 0 0)`)、整数・パーセント値
   // (`rgb(100% 0% 0%)`)、大文字関数名 (`RGB(...)`) を検査する。
   // 指数表記 (`1e2`) も受け付ける。
-  const CHANNEL = "\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?%?";
+  const CHANNEL = "[+-]?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?%?";
   // パレットと照合できた rgb/hsl 呼び出しの開始位置。ここに無い呼び出しは
   // 解釈できない構文として後段で拒否する。
   const recognized = new Set();

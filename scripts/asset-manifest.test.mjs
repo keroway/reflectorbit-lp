@@ -260,6 +260,22 @@ test("複数バージョン共存時もルート importer の参照先が変わ�
   );
 });
 
+test("OS のローカル作業ファイルはソースハッシュに影響せず、実素材の追加は影響する (#494)", async () => {
+  const dir = fileURLToPath(new URL("../video/how-to-play/", import.meta.url));
+  const junk = join(dir, ".DS_Store");
+  const real = join(dir, "__hash-probe.txt");
+  const before = await computeSourceHash("how-to-play-video");
+  try {
+    await writeFile(junk, "local-only");
+    assert.equal(await computeSourceHash("how-to-play-video"), before);
+    await writeFile(real, "asset");
+    assert.notEqual(await computeSourceHash("how-to-play-video"), before);
+  } finally {
+    await rm(junk, { force: true });
+    await rm(real, { force: true });
+  }
+});
+
 test("生成物が別の非空ファイルに置き換わると不一致として返す (#473)", async () => {
   const dir = await mkdtemp(join(tmpdir(), "asset-output-"));
   try {

@@ -29,6 +29,21 @@ test("セレクタ内のエスケープ引用符以降の宣言も検査する (
   );
 });
 
+test("ネストした属性セレクタの引用符内セミコロンで後続の色を見逃さない (#497)", () => {
+  assert.deepEqual(
+    checkCss(
+      `.sample { &[data-mode=";"] { color: red; } } .next { background: #123456; }`
+    ),
+    ["#123456", "red"]
+  );
+  assert.deepEqual(
+    checkCss(
+      `.sample { color: #${OFF_BRAND_RED}; &[data-mode=";"] { color: red; } }`
+    ),
+    [`#${OFF_BRAND_RED}`, "red"]
+  );
+});
+
 test("入力末尾で閉じられないブロックの宣言も検査する (#373)", () => {
   assert.deepEqual(checkCss(`.x { color: #${OFF_BRAND_RED};`), [
     `#${OFF_BRAND_RED}`,

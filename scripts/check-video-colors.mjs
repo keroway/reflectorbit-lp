@@ -370,6 +370,8 @@ function stripComments(css) {
 function extractDeclarations(css) {
   let depth = 0;
   const bufStack = [];
+  // bufStack と並行し、各バッファの最後の「引用符外セミコロン」の直後の位置を持つ
+  const boundaryStack = [];
   let out = "";
   let quote = null;
   for (let i = 0; i < css.length; i++) {
@@ -416,12 +418,14 @@ function extractDeclarations(css) {
     }
     if (ch === "{") {
       if (depth > 0) {
-        const buffer = bufStack[depth - 1];
-        const lastSemi = buffer.lastIndexOf(";");
-        out += lastSemi === -1 ? "" : buffer.slice(0, lastSemi + 1);
+        // 宣言境界は引用符・url()・エスケープの外のセミコロンだけ (#497)。
+        // `[data-mode=";"]` 内のセミコロンで切ると引用符が途中で途切れる。
+        out += bufStack[depth - 1].slice(0, boundaryStack[depth - 1]);
         bufStack[depth - 1] = "";
+        boundaryStack[depth - 1] = 0;
       }
       bufStack.push("");
+      boundaryStack.push(0);
       depth++;
       continue;
     }
@@ -429,11 +433,15 @@ function extractDeclarations(css) {
       if (depth > 0) {
         // 末尾セミコロンを省略したルールが隣接しても宣言境界が残るよう `;` で区切る
         out += `${bufStack.pop()};`;
+        boundaryStack.pop();
         depth--;
       }
       continue;
     }
-    if (depth > 0) bufStack[depth - 1] += ch;
+    if (depth > 0) {
+      bufStack[depth - 1] += ch;
+      if (ch === ";") boundaryStack[depth - 1] = bufStack[depth - 1].length;
+    }
   }
   // 入力末尾で閉じられなかったブロックの宣言も黙って捨てず検査対象に含める (#373)
   while (bufStack.length > 0) out += `${bufStack.pop()};`;

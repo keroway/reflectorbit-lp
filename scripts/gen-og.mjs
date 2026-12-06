@@ -5,11 +5,18 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { computeSourceHash, updateManifest } from "./asset-manifest.mjs";
+import {
+  assertInstalledDependency,
+  computeSourceHash,
+  updateManifest,
+} from "./asset-manifest.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const svgPath = resolve(here, "..", "public", "og-default.svg");
 const pngPath = resolve(here, "..", "public", "og-default.png");
+
+// 読み込んだ sharp が lockfile の解決値と違えば、PNG もマニフェストも触らず止める (#495)。
+await assertInstalledDependency("sharp", sharp.versions.sharp);
 
 // SVG を読む前のソースハッシュを控え、生成中に変わった場合は記録させない (#479)。
 const sourceHash = await computeSourceHash("og");

@@ -159,6 +159,27 @@ export function resolveDependencyVersions(lockText, names) {
   return versions;
 }
 
+// 実際に読み込まれた依存のバージョンが lockfile のルート importer の解決値と
+// 一致しなければ例外にする (#495)。古い node_modules のまま生成すると、
+// 新しい版に対応するソースハッシュで古い版の出力を記録してしまう。
+export function assertInstalledVersion(lockText, name, installed) {
+  const resolved = resolveDependencyVersions(lockText, [name]).map((v) =>
+    v.replace(`root:${name}@`, "").trim()
+  );
+  if (resolved.length === 1 && resolved[0] === installed) return;
+  throw new Error(
+    `${name} のインストール済みバージョン (${installed}) が pnpm-lock.yaml の解決値 (${resolved.join(", ")}) と一致しません。pnpm install --frozen-lockfile で依存を入れ直してから再実行してください`
+  );
+}
+
+export async function assertInstalledDependency(
+  name,
+  installed,
+  lockfile = lockPath
+) {
+  assertInstalledVersion(await readFile(lockfile, "utf8"), name, installed);
+}
+
 function unquote(s) {
   return s.replace(/^['"]|['"]$/g, "");
 }

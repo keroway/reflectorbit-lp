@@ -1024,6 +1024,40 @@ test("@mobile 320px 幅でページが横スクロールしない", async ({ pag
   expect(box.x + box.width).toBeLessThanOrEqual(clientWidth);
 });
 
+// ─────────── プレイ導線のリンク先 (#508) ───────────
+//
+// 期待値は consts.ts の PLAY_URL を import せず docs/copy.md から直書きする。
+// 定数側の誤変更も検知するため。
+
+test("Hero とフッターのプレイ導線はブラウザ版 URL を指す (#508)", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  await expect(
+    page
+      .locator("section#top")
+      .getByRole("link", { name: "ブラウザで今すぐプレイ" })
+  ).toHaveAttribute("href", "https://reflectorbit.pages.dev");
+  await expect(
+    page.locator("footer").getByRole("link", { name: "ブラウザで遊ぶ" })
+  ).toHaveAttribute("href", "https://reflectorbit.pages.dev");
+});
+
+test("404 ページの CTA はトップとブラウザ版 URL を指す (#508)", async ({
+  page,
+}) => {
+  await page.goto("/__nonexistent_path__/");
+
+  const main = page.locator("main");
+  await expect(
+    main.getByRole("link", { name: "トップに戻る" })
+  ).toHaveAttribute("href", "/");
+  await expect(
+    main.getByRole("link", { name: "ブラウザで遊ぶ" })
+  ).toHaveAttribute("href", "https://reflectorbit.pages.dev");
+});
+
 // ─────────── ソースリポジトリ公開ゲート (SOURCE_AVAILABLE) の不変条件 ───────────
 //
 // SOURCE_AVAILABLE は SiteFooter / Layout の sameAs にまたがる。

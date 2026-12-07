@@ -1024,6 +1024,58 @@ test("@mobile 320px 幅でページが横スクロールしない", async ({ pag
   expect(box.x + box.width).toBeLessThanOrEqual(clientWidth);
 });
 
+// ─────────── public 配下のアセット参照 (#509) ───────────
+//
+// asset-manifest は src 側の参照文字列を読まないため、パスの打ち間違いや
+// 改名漏れはここで検知する。期待パスは直書きせず、ページから集めて取得する。
+
+test("ページが参照する画像・動画はすべて取得できる (#509)", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const refs = await page.evaluate(() => {
+    const attrs = (selector: string, name: string) =>
+      Array.from(document.querySelectorAll(selector), (el) =>
+        el.getAttribute(name)
+      );
+    // Trailer の <video> はクリックで生成される。media error で除去される前に
+    // 属性を読めるよう、クリックと収集を同じ evaluate 内で行う。
+    document.querySelector<HTMLElement>("#trailer-play")?.click();
+    return [
+      ...attrs("img", "src"),
+      ...attrs("video", "poster"),
+      ...attrs("video source", "src"),
+      ...attrs('link[rel="icon"]', "href"),
+      // og:image / twitter:image は本番の絶対 URL なのでパス部分だけを使う
+      ...attrs(
+        'meta[property="og:image"], meta[name="twitter:image"]',
+        "content"
+      ).map((url) => url && new URL(url).pathname),
+    ];
+  });
+
+  const paths = [...new Set(refs)];
+  // 収集漏れで空振りしないよう件数を固定する（アセットを増減したら更新する）:
+  // スクリーンショット 3 / poster 2 / 動画 source 4 / favicon 1 / OGP 1
+  expect(paths).toHaveLength(11);
+
+  const contentTypes: Record<string, string> = {
+    jpg: "image/jpeg",
+    mp4: "video/mp4",
+    png: "image/png",
+    svg: "image/svg+xml",
+    webm: "video/webm",
+  };
+  for (const path of paths) {
+    const response = await page.request.get(path ?? "");
+    expect.soft(response.status(), `${path} の status`).toBe(200);
+    expect
+      .soft(response.headers()["content-type"], `${path} の content-type`)
+      .toContain(contentTypes[path?.split(".").pop() ?? ""]);
+  }
+});
+
 // ─────────── プレイ導線のリンク先 (#508) ───────────
 //
 // 期待値は consts.ts の PLAY_URL を import せず docs/copy.md から直書きする。

@@ -59,8 +59,8 @@ LP のデザイン検討の土台。配色は **ゲーム本体 [REFLECTORBIT](h
 | Screenshots   | 本体 `assets/press/` の実スクリーンショット（タイトル・プレイ中・GAME OVER）を3枚ギャラリー表示（`src/components/Screenshots.astro`）                                                                 |
 | How to Play   | Space / Shift の 2 キー操作を対の図解動画（`public/videos/how-to-play.mp4`/`.webm`）で。P / ↑↓・MODE & DIFFICULTY サブメニュー（Stage/Endless/Daily・難易度）は補足表で                               |
 | Playable Demo | WASM 版を `<iframe>` 埋め込み（`src/components/PlayableDemo.astro`）。クリック起動のファサード方式で初期負荷を抑制                                                                                    |
-| Download      | Linux / macOS / Windows の 3 バイナリへのリンク。未署名警告の注記                                                                                                                                     |
-| Footer        | 本体リポジトリ・ライセンス・クレジット（制作: keroway）                                                                                                                                               |
+| Download      | Linux / macOS / Windows の OS 名とファイル名を一覧表示し、リンクは「最新リリースを見る」（releases/latest）の 1 本。未署名警告の注記                                                                  |
+| Footer        | クレジット（制作: keroway）、本体リポジトリへのリンク（非公開の間は制作者 GitHub）、ブラウザ版へのリンク                                                                                              |
 
 ## 動画演出
 

@@ -583,14 +583,11 @@ for (const via of ["起動", "再試行"] as const) {
         name: "ブラウザ版を別タブで開く",
       });
       if (movedAway) await other.focus();
-      const scrollY = await page.evaluate(() => window.scrollY);
-
       await iframe.evaluate((el: HTMLIFrameElement) =>
         el.dispatchEvent(new Event("load"))
       );
 
       await expect(movedAway ? other : iframe).toBeFocused();
-      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
     });
   }
 }

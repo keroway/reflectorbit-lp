@@ -548,6 +548,50 @@ test("PlayableDemo は旧 iframe の遅延 load で再試行後の読み込み�
   await expect(loading).toBeHidden();
 });
 
+for (const via of ["起動", "再試行"] as const) {
+  for (const movedAway of [false, true]) {
+    test(`PlayableDemo は${via}後の load で${movedAway ? "移動済みのフォーカスを奪わない" : "iframe へフォーカスを移す"} (#515)`, async ({
+      page,
+    }) => {
+      await page.goto("/");
+
+      const section = page.locator("section#demo");
+      const playUrl = await section
+        .locator("#demo-frame")
+        .getAttribute("data-play-url");
+      expect(playUrl).toBeTruthy();
+      // 実通信を止め、load は合成イベントで任意のタイミングに起こす。
+      await page.route(playUrl ?? "", async (_route) => {
+        await new Promise(() => {});
+      });
+
+      await section.locator("#demo-launch").focus();
+      await page.keyboard.press("Enter");
+      const iframe = section.locator("iframe");
+      await expect(iframe).toHaveCount(1);
+
+      if (via === "再試行") {
+        await iframe.evaluate((el: HTMLIFrameElement) =>
+          el.dispatchEvent(new Event("error"))
+        );
+        await section.locator("#demo-retry").focus();
+        await page.keyboard.press("Enter");
+        await expect(iframe).toHaveCount(1);
+      }
+
+      const other = section.getByRole("link", {
+        name: "ブラウザ版を別タブで開く",
+      });
+      if (movedAway) await other.focus();
+      await iframe.evaluate((el: HTMLIFrameElement) =>
+        el.dispatchEvent(new Event("load"))
+      );
+
+      await expect(movedAway ? other : iframe).toBeFocused();
+    });
+  }
+}
+
 test("PlayableDemo: X-Frame-Options: DENY で埋め込み先がブロックされると load が発火する(error ではない、既知の限界)", async ({
   page,
 }) => {

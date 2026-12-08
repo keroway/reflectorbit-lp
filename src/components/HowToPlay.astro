@@ -128,7 +128,15 @@ import { controls } from '../consts';
     };
 
     // メディア読み込み自体の失敗（ソース欠落・デコード不可等）を利用者に伝える。
+    // <source> 指定では全候補の失敗は <video> ではなく各 <source> の error になるため、
+    // 最後の候補 (mp4) の error でも受ける。video 側は再生開始後のメディアエラー用。
     howToPlayVideo.addEventListener('error', showError);
+    howToPlayVideo.querySelector('source:last-of-type')?.addEventListener('error', showError);
+    // このスクリプトの実行前に全候補が失敗していた場合は error を取り逃すので状態で判定する。
+    // NETWORK_NO_SOURCE はソース選択の開始直後にも一時的に現れるため、1 タスク待って確認する。
+    setTimeout(() => {
+      if (howToPlayVideo.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) showError();
+    });
     retry.addEventListener('click', retryPlayback);
 
     function applyMotionPreference(reduced: boolean) {

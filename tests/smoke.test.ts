@@ -855,6 +855,74 @@ test("How to Play 再試行はメディア読み込みを load() で再実行し
   expect(calls).toEqual(["load", "play"]);
 });
 
+// 合成イベントではなく実リクエストを失敗させる。source 子要素の読み込み失敗は
+// <video> ではなく各 <source> に error が発火する (#514)。
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`How to Play の動画が全て取得できないと失敗表示が出る (${reducedMotion}, #514)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.route(/\/videos\/how-to-play\.(webm|mp4)$/, (route) =>
+      route.abort()
+    );
+    await page.goto("/");
+
+    const section = page.locator("section#how-to-play");
+    const video = section.locator("video.how-to-play-video");
+    await video.scrollIntoViewIfNeeded();
+    // reduce 時は自動再生しないので、ネイティブ controls 相当の手動再生をする
+    if (reducedMotion === "reduce") {
+      await video.evaluate((el: HTMLVideoElement) => {
+        el.play().catch(() => {});
+      });
+    }
+
+    const errorPanel = section.locator("#how-to-play-error");
+    await expect(errorPanel).toBeVisible();
+
+    // 再試行後の読み込み失敗も同じように表示される
+    await section.locator("#how-to-play-retry").click();
+    await expect(errorPanel).toBeVisible();
+  });
+
+  test(`Trailer の動画が全て取得できないと失敗表示が出る (${reducedMotion}, #514)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.route(/\/videos\/trailer\.(webm|mp4)$/, (route) =>
+      route.abort()
+    );
+    await page.goto("/");
+
+    const section = page.locator("section#trailer");
+    await section.locator("#trailer-play").click();
+
+    const errorPanel = section.locator("#trailer-error");
+    await expect(errorPanel).toBeVisible();
+    await expect(section.locator("video")).toHaveCount(0);
+
+    await section.locator("#trailer-retry").click();
+    await expect(errorPanel).toBeVisible();
+    await expect(section.locator("video")).toHaveCount(0);
+  });
+}
+
+test("How to Play はスクリプト実行前に全 source が失敗していても失敗表示を出す (#514)", async ({
+  page,
+}) => {
+  // error イベントを取り逃した状態を networkState の差し替えで再現する
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLMediaElement.prototype, "networkState", {
+      get: () => HTMLMediaElement.NETWORK_NO_SOURCE,
+    });
+  });
+  await page.goto("/");
+
+  await expect(
+    page.locator("section#how-to-play #how-to-play-error")
+  ).toBeVisible();
+});
+
 test("prefers-reduced-motion: reduce では図解動画の自動再生・ループが止まる", async ({
   page,
 }) => {

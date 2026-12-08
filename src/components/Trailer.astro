@@ -127,7 +127,10 @@
       video.append(webm, mp4);
 
       // メディア読み込み自体の失敗（ソース欠落・デコード不可等）を利用者に伝える。
+      // <source> 指定では全候補の失敗は <video> ではなく各 <source> の error になるため、
+      // 最後の候補 (mp4) の error でも受ける。video 側は再生開始後のメディアエラー用。
       video.addEventListener('error', () => showError(video));
+      mp4.addEventListener('error', () => showError(video));
 
       frame.appendChild(video);
       // ユーザー操作起点 + muted なので再生ポリシーでブロックされない想定。

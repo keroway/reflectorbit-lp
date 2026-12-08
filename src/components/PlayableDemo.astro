@@ -131,6 +131,13 @@ import { PLAY_URL } from '../consts';
         settled = true;
         window.clearTimeout(fallbackTimer);
         loading.hidden = true;
+
+        // 起動直後のキー入力をゲームへ届ける。起動操作で隠した要素（枠内）か body に
+        // フォーカスが残っている場合だけ移し、利用者が別の要素へ移動していたら奪わない。
+        const active = document.activeElement;
+        if (!active || active === document.body || frame.contains(active)) {
+          iframe.focus({ preventScroll: true });
+        }
       });
 
       // ネットワーク到達不能等で iframe 自体がエラーになった場合を検出する。

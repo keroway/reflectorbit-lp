@@ -80,9 +80,12 @@
     // 届いても、現在の video を消さないよう（既に外れた video なら）無視する。
     const showError = (video: HTMLVideoElement) => {
       if (video.parentElement !== frame) return;
+      const hadFocus = document.activeElement === video;
       video.remove();
       play.hidden = true;
       errorPanel.hidden = false;
+      // フォーカスを持つ video を除去した場合は、再試行ボタンへ引き継ぐ。
+      if (hadFocus) retry.focus({ preventScroll: true });
     };
 
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -107,7 +110,8 @@
       errorPanel.hidden = true;
 
       const video = document.createElement('video');
-      video.className = 'absolute inset-0 h-full w-full object-cover';
+      video.className =
+        'absolute inset-0 h-full w-full object-cover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-rb-core';
       video.poster = '/videos/trailer-poster.jpg';
       video.muted = true;
       // docs/video.md: reduce 設定では自動ループしない（クリック再生は一回で止まる）
@@ -133,6 +137,12 @@
       mp4.addEventListener('error', () => showError(video));
 
       frame.appendChild(video);
+      // 押した再生リンク / 再試行ボタンは hidden になるので video へ移す。枠内か body に
+      // フォーカスがある場合だけで、利用者が別の要素へ移動していたら奪わない。
+      const active = document.activeElement;
+      if (!active || active === document.body || frame.contains(active)) {
+        video.focus({ preventScroll: true });
+      }
       // ユーザー操作起点 + muted なので再生ポリシーでブロックされない想定。
       // reject 時（省電力モード等）も失敗状態として表示する。ただし pause() 等による
       // 中断 (AbortError) は失敗ではない（reduce 切替の停止など）。poster と controls が残る。

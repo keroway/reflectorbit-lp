@@ -951,6 +951,72 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
   });
 }
 
+test("Trailer はキーボードでの再生・再試行・失敗でフォーカスを引き継ぐ (#520)", async ({
+  page,
+}) => {
+  // 実際の再生結果に左右されないよう、失敗は合成イベントで起こす。
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = () => Promise.resolve();
+  });
+  await page.goto("/");
+
+  const section = page.locator("section#trailer");
+  const video = section.locator("video");
+  const retry = section.locator("#trailer-retry");
+  const fail = () =>
+    video.evaluate((el: HTMLVideoElement) =>
+      el.dispatchEvent(new Event("error"))
+    );
+
+  await section.locator("#trailer-play").focus();
+  await page.keyboard.press("Enter");
+  await expect(video).toBeFocused();
+
+  await fail();
+  await expect(retry).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(video).toBeFocused();
+
+  // 利用者が別の要素へ移動していたら、失敗してもフォーカスを奪わない
+  const other = section.locator('p > a[href="#screenshots"]');
+  await other.focus();
+  await fail();
+  await expect(retry).toBeVisible();
+  await expect(other).toBeFocused();
+});
+
+test("How to Play はキーボードでの再試行・失敗でフォーカスを引き継ぐ (#520)", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = () => Promise.resolve();
+  });
+  await page.goto("/");
+
+  const section = page.locator("section#how-to-play");
+  const video = section.locator("video.how-to-play-video");
+  const retry = section.locator("#how-to-play-retry");
+  const fail = () =>
+    video.evaluate((el: HTMLVideoElement) =>
+      el.dispatchEvent(new Event("error"))
+    );
+
+  await fail();
+  await retry.focus();
+  await page.keyboard.press("Enter");
+  await expect(video).toBeFocused();
+
+  // video にフォーカスがある状態の失敗では、パネルの再試行ボタンへ移す
+  await fail();
+  await expect(retry).toBeFocused();
+
+  const other = page.locator('section#trailer p > a[href="#screenshots"]');
+  await other.focus();
+  await fail();
+  await expect(other).toBeFocused();
+});
+
 test("How to Play はスクリプト実行前に全 source が失敗していても失敗表示を出す (#514)", async ({
   page,
 }) => {

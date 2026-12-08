@@ -40,7 +40,7 @@ import { controls } from '../consts';
   <figure class="mt-10">
     <div id="how-to-play-frame" class="relative aspect-video w-full overflow-hidden rounded-lg border border-white/10">
       <video
-        class="how-to-play-video h-full w-full object-cover"
+        class="how-to-play-video h-full w-full object-cover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-rb-core"
         muted
         playsinline
         controls
@@ -98,6 +98,8 @@ import { controls } from '../consts';
     // 失敗状態を表示する。poster は <video> ごと背後に残し、上に失敗パネルを重ねる。
     const showError = () => {
       errorPanel.hidden = false;
+      // video がフォーカスを持ったままだとパネルの背後に隠れるので、再試行ボタンへ移す。
+      if (document.activeElement === howToPlayVideo) retry.focus({ preventScroll: true });
     };
 
     // play() の拒否理由で振り分ける。自動再生ポリシー (NotAllowedError) や
@@ -123,6 +125,13 @@ import { controls } from '../consts';
     // 旧 play() の AbortError は handlePlayRejection が無視する。
     const retryPlayback = () => {
       errorPanel.hidden = true;
+      // 押した再試行ボタンは hidden になるので video へ移す。枠内か body に
+      // フォーカスがある場合だけで、利用者が別の要素へ移動していたら奪わない。
+      const active = document.activeElement;
+      const frame = howToPlayVideo.parentElement;
+      if (!active || active === document.body || frame?.contains(active)) {
+        howToPlayVideo.focus({ preventScroll: true });
+      }
       howToPlayVideo.load();
       startPlayback();
     };

@@ -731,10 +731,94 @@ function checkFile(path, palette) {
   return checkCss(readFileSync(path, "utf8"), palette);
 }
 
+// public/*.svg の hex 色（`#rgb` / `#rrggbb`、alpha 付き含む）がパレット外でないかを検査する。
+// XML コメントは除外する。`url(#id)` の参照は hex ではないため、`#` 直前が `(` のものは拾わない (#523)。
+export function checkSvgColors(rawSvg, palette = loadPalette()) {
+  const svg = rawSvg.replace(/<!--[\s\S]*?-->/g, "");
+  const violations = [];
+  for (const match of svg.matchAll(/(?<!\()#([0-9a-fA-F]{3,8})\b/g)) {
+    const hex = normalizeHex(match[1]);
+    if (hex.length === 6 && !palette.has(hex)) violations.push(`#${match[1]}`);
+  }
+  return violations;
+}
+
+// `--color-rb-*: #xxxxxx` を { トークン名: 小文字 hex } で返す。
+export function parseThemeTokens(css) {
+  const tokens = new Map();
+  for (const m of css.matchAll(
+    /(--color-rb-[\w-]+)\s*:\s*#([0-9a-fA-F]{6})\b/g
+  )) {
+    tokens.set(m[1], m[2].toLowerCase());
+  }
+  return tokens;
+}
+
+// design.md の表から { トークン名: 小文字 hex } を返す（トークン列が `—` の行は除く）。
+export function parseDesignTokens(markdown) {
+  const tokens = new Map();
+  for (const line of markdown.split("\n")) {
+    const cells = line.split("|");
+    const hex = /^\s*`#([0-9a-fA-F]{6})`\s*$/.exec(cells[2] ?? "");
+    const token = /^\s*`(--color-rb-[\w-]+)`\s*$/.exec(cells[3] ?? "");
+    if (hex && token) tokens.set(token[1], hex[1].toLowerCase());
+  }
+  return tokens;
+}
+
+// global.css の @theme と design.md の表のトークン名・hex の不一致を文字列で返す。
+export function diffThemeTokens(cssTokens, designTokens) {
+  const problems = [];
+  for (const [name, hex] of designTokens) {
+    const actual = cssTokens.get(name);
+    if (actual === undefined) {
+      problems.push(`${name}: design.md にあるが global.css の @theme に無い`);
+    } else if (actual !== hex) {
+      problems.push(`${name}: design.md=#${hex} / global.css=#${actual}`);
+    }
+  }
+  for (const name of cssTokens.keys()) {
+    if (!designTokens.has(name)) {
+      problems.push(`${name}: global.css にあるが design.md の表に無い`);
+    }
+  }
+  return problems;
+}
+
 function main() {
   const palette = loadPalette();
   const cssFiles = findCssFiles(videoDir);
   let hasViolation = false;
+
+  const publicDir = resolve(root, "public");
+  for (const entry of readdirSync(publicDir)) {
+    if (extname(entry) !== ".svg") continue;
+    const violations = checkSvgColors(
+      readFileSync(join(publicDir, entry), "utf8"),
+      palette
+    );
+    if (violations.length > 0) {
+      hasViolation = true;
+      console.error(
+        `public/${entry}: docs/design.md にないブランドカラーを検出しました`
+      );
+      for (const v of violations) console.error(`  ${v}`);
+    }
+  }
+
+  const themeProblems = diffThemeTokens(
+    parseThemeTokens(
+      readFileSync(resolve(root, "src", "styles", "global.css"), "utf8")
+    ),
+    parseDesignTokens(readFileSync(designDocPath, "utf8"))
+  );
+  if (themeProblems.length > 0) {
+    hasViolation = true;
+    console.error(
+      "src/styles/global.css の @theme が docs/design.md と不一致:"
+    );
+    for (const p of themeProblems) console.error(`  ${p}`);
+  }
 
   for (const file of cssFiles) {
     const violations = checkFile(file, palette);

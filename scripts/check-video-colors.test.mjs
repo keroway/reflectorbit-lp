@@ -1,6 +1,32 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkCss, parsePaletteHex } from "./check-video-colors.mjs";
+import {
+  checkCss,
+  checkSvgColors,
+  diffThemeTokens,
+  parseDesignTokens,
+  parsePaletteHex,
+  parseThemeTokens,
+} from "./check-video-colors.mjs";
+
+test("SVG のパレット外 hex を検出し、コメントと url(#id) は無視する (#523)", () => {
+  const palette = new Set(["adbdff"]);
+  const svg = `<!-- #123456 --><stop stop-color="#e6faff"/><rect fill="url(#coreFill)"/><circle fill="#ADBDFF"/>`;
+  assert.deepEqual(checkSvgColors(svg, palette), ["#e6faff"]);
+});
+
+test("@theme と design.md の不一致を検出する (#523)", () => {
+  const css = "--color-rb-core: #adbdff; --color-rb-extra: #111111;";
+  const md =
+    "| Core | `#ADBDFF` | `--color-rb-core` | x |\n| S | `#FF33CC` | `--color-rb-shield` | x |\n| T | `#40FF94` | — | x |";
+  const problems = diffThemeTokens(
+    parseThemeTokens(css),
+    parseDesignTokens(md)
+  );
+  assert.equal(problems.length, 2);
+  assert.match(problems.join("\n"), /rb-shield.*@theme に無い/);
+  assert.match(problems.join("\n"), /rb-extra.*design.md の表に無い/);
+});
 
 const ALLOWED_HEX_SAMPLE = "adbdff"; // Core / Primary
 const OFF_BRAND_RED = "ff0000";

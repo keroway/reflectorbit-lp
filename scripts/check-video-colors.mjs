@@ -785,6 +785,33 @@ export function diffThemeTokens(cssTokens, designTokens) {
   return problems;
 }
 
+// Layout.astro の meta name=theme-color の content が @theme の --color-rb-bg と
+// 一致するかを文字列で返す（一致なら空配列）。JSX コメント内の例示は拾わない (#525)。
+export function checkThemeColorMeta(astroSource, cssTokens) {
+  const source = astroSource.replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  const metas = [...source.matchAll(/<meta\b[^>]*>/gi)].filter((m) =>
+    /\bname\s*=\s*["']theme-color["']/i.test(m[0])
+  );
+  if (metas.length === 0) {
+    return ["theme-color の meta が Layout.astro に見つからない"];
+  }
+  const expected = cssTokens.get("--color-rb-bg");
+  if (expected === undefined) {
+    return ["--color-rb-bg が global.css の @theme に無い"];
+  }
+  const problems = [];
+  for (const meta of metas) {
+    const content = /\bcontent\s*=\s*["']([^"']*)["']/i.exec(meta[0])?.[1];
+    const actual = /^#([0-9a-fA-F]{6})$/.exec(content ?? "")?.[1];
+    if (actual === undefined || actual.toLowerCase() !== expected) {
+      problems.push(
+        `theme-color content=${content ?? "(なし)"} / --color-rb-bg=#${expected}`
+      );
+    }
+  }
+  return problems;
+}
+
 function main() {
   const palette = loadPalette();
   const cssFiles = findCssFiles(videoDir);
@@ -806,10 +833,23 @@ function main() {
     }
   }
 
+  const cssTokens = parseThemeTokens(
+    readFileSync(resolve(root, "src", "styles", "global.css"), "utf8")
+  );
+  const themeColorProblems = checkThemeColorMeta(
+    readFileSync(resolve(root, "src", "layouts", "Layout.astro"), "utf8"),
+    cssTokens
+  );
+  if (themeColorProblems.length > 0) {
+    hasViolation = true;
+    console.error(
+      "src/layouts/Layout.astro の theme-color が @theme と不一致:"
+    );
+    for (const p of themeColorProblems) console.error(`  ${p}`);
+  }
+
   const themeProblems = diffThemeTokens(
-    parseThemeTokens(
-      readFileSync(resolve(root, "src", "styles", "global.css"), "utf8")
-    ),
+    cssTokens,
     parseDesignTokens(readFileSync(designDocPath, "utf8"))
   );
   if (themeProblems.length > 0) {

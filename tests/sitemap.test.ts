@@ -43,6 +43,8 @@ test("sitemap-index.xml が参照する sitemap はすべて 200 で、トップ
 
   const pageUrls: string[] = [];
   for (const url of sitemapUrls) {
+    // index 内の参照先も site の origin でなければならない。
+    expect(new URL(url).origin, url).toBe(new URL(site as string).origin);
     // preview は別オリジンで配信されるため、パスだけを取り出して取得する。
     const response = await request.get(new URL(url).pathname);
     expect(response.status(), url).toBe(200);

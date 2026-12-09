@@ -124,6 +124,66 @@ test("Download セクションは docs/copy.md の 3 OS 分のファイル名を
   }
 });
 
+test("Trailer / Screenshots / PlayableDemo / Download 注記は docs/copy.md の文言と同期している (#529)", async ({
+  page,
+}) => {
+  // 期待値は src から import せず docs/copy.md から直書きする (#410 と同じ方針)。
+  await page.goto("/");
+
+  const trailer = page.locator("section#trailer");
+  await expect(trailer.locator("h2")).toHaveText("トレーラー");
+  await expect(trailer).toContainText(
+    "反射して攻撃する軌道アクションを、プレイ画面のダイジェストで。"
+  );
+  await expect(trailer).toContainText("クリックしてトレーラーを再生");
+  await expect(trailer).toContainText("※ 音声なし・ループ再生");
+
+  const shots = page.locator("section#screenshots");
+  await expect(shots.locator("h2")).toHaveText("実際の画面");
+  const captions = shots.locator("figcaption");
+  await expect(captions).toHaveText([
+    "タイトル画面",
+    "プレイ中—STAGE / LEFT / COMBO / RISK と Core HP",
+    "GAME OVER—Core HP 0 で終了",
+  ]);
+
+  const demo = page.locator("section#demo");
+  await expect(demo.locator("h2")).toHaveText("その場で試遊");
+  await expect(demo).toContainText(
+    "ブラウザ版をその場で起動。読み込みは「起動」を押したときだけ走るので、モバイルや低速回線でも軽い。"
+  );
+  await expect(demo).toContainText("クリックして試遊を起動");
+  await expect(demo).toContainText(
+    "←/→ で回転、Space/Shift で半径 / Web 版はタッチも対応"
+  );
+  await expect(demo).toContainText(
+    "うまく動かない場合はブラウザ版を別タブで開く。"
+  );
+
+  const download = page.locator("section#download");
+  await expect(download).toContainText(
+    "配布バイナリは未署名のため初回起動時に OS 警告が出る場合がある（macOS: 右クリックで「開く」を選択 / Windows: 「詳細情報」→「実行」を選択）。"
+  );
+});
+
+test("404 ページは docs/copy.md の文言と同期している (#529)", async ({
+  page,
+}) => {
+  await page.goto("/404");
+
+  await expect(page.locator("main")).toContainText("Error 404 — Off Orbit");
+  await expect(page.locator("h1")).toHaveText("軌道を外れた");
+  await expect(page.locator("main")).toContainText(
+    "お探しのページは重力圏の外へ弾き飛ばされたようだ。 リンクが古いか、ページが移動した可能性があります。"
+  );
+  await expect(
+    page.getByRole("link", { name: "↩ トップに戻る" })
+  ).toHaveAttribute("href", "/");
+  await expect(
+    page.getByRole("link", { name: "▶ ブラウザで遊ぶ" })
+  ).toHaveAttribute("href", "https://reflectorbit.pages.dev");
+});
+
 test("Trailer セクションはクリックまで video をロードしない（ファサード方式）", async ({
   page,
 }) => {

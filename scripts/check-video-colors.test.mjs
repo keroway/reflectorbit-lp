@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   checkCss,
   checkSvgColors,
+  checkThemeColorMeta,
   diffThemeTokens,
   parseDesignTokens,
   parsePaletteHex,
@@ -26,6 +27,19 @@ test("@theme と design.md の不一致を検出する (#523)", () => {
   assert.equal(problems.length, 2);
   assert.match(problems.join("\n"), /rb-shield.*@theme に無い/);
   assert.match(problems.join("\n"), /rb-extra.*design.md の表に無い/);
+});
+
+test("theme-color が --color-rb-bg と乖離したら検出する (#525)", () => {
+  const tokens = parseThemeTokens("--color-rb-bg: #0a0a0f;");
+  const ok = `{/* <meta name="theme-color" content="#111111" /> */}<meta name="theme-color" content="#0A0A0F" />`;
+  assert.deepEqual(checkThemeColorMeta(ok, tokens), []);
+  const bad = `<meta name="theme-color" content="#123456" />`;
+  assert.equal(checkThemeColorMeta(bad, tokens).length, 1);
+  assert.equal(
+    checkThemeColorMeta("<meta charset='UTF-8' />", tokens).length,
+    1
+  );
+  assert.equal(checkThemeColorMeta(ok, new Map()).length, 1);
 });
 
 const ALLOWED_HEX_SAMPLE = "adbdff"; // Core / Primary

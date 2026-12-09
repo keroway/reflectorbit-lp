@@ -70,7 +70,7 @@ Web 版はタッチ / ポインタ操作にも対応。
 
 ## スクリーンショット（Screenshots セクション）
 
-- 見出し: **スクリーンショット**
+- 見出し: **実際の画面**（eyebrow は Screenshots）
 - 本体 `assets/press/screenshot-{title,playing,gameover}.png`（#411）を `public/screenshots/` に反映し、タイトル画面・プレイ中・GAME OVER の 3 枚をギャラリー表示
 - キャプション例: 「タイトル画面」/「プレイ中—STAGE / LEFT / COMBO / RISK と Core HP」/「GAME OVER—Core HP 0 で終了」
 - 本体でスクショが差し替わったら同じ手順で LP 側も更新する

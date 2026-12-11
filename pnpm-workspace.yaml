@@ -35,12 +35,17 @@ allowBuilds:
 #   Renovate の minor/patch PR (#204) は直接依存しか上げないため対象外だった
 #   (agent-assets#438)
 #
+# - css-what: astro > svgo > css-select が要求する古い版 (GHSA-4x64-245j-54h4 /
+#   GHSA-2xp8-p559-r942 / GHSA-9j36-46c5-8qff)。css-select@6 の要求は ^7.0.0 だが、
+#   修正版は 8.1.0 以降だけなので major をまたいで上げる (8 系は ESM-only)
+#
 # NOTE: pnpm-workspace.yaml の overrides と package.json の pnpm.overrides は
 # 併用すると後者が無視される (pnpm-workspace.yaml 側が優先されマージされない)。
 # override はこのファイルに一本化すること。yaml は元々 package.json 側にあった
 # @astrojs/check > yaml-language-server 経由の脆弱版 (GHSA-48c2-rrv3-qjmp) 対応。
 overrides:
   svgo: ^4.1.0
+  css-what: ^8.1.0
   fast-uri: ^4.1.3
   sharp: ^0.35.4
   adm-zip: ^0.6.1

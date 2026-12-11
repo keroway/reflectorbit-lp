@@ -182,6 +182,7 @@ import { DOWNLOAD_AVAILABLE, DOWNLOAD_URL, PLAY_URL } from '../consts';
    * CSS animation/transition は global.css の @media (prefers-reduced-motion: reduce) で
    * 場を収めているが、SMIL（<animate> / <animateTransform>）は CSS では制御できないため
    * JS の pauseAnimations() / unpauseAnimations() で制御する。
+   * JS 無効時はこの処理が走らないため、global.css が SMIL で動く要素を非表示にする。
    */
   const heroSvg = document.querySelector<SVGSVGElement>('.hero-svg');
 

@@ -1120,6 +1120,37 @@ test.describe("JavaScript 無効", () => {
     await expect(video).not.toHaveAttribute("loop", "");
   });
 
+  test("reduced-motion: reduce では Hero 背景に SMIL で動く要素が表示されない (#532)", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+
+    const animated = page.locator(
+      ".hero-svg :has(> animate, > animateTransform)"
+    );
+    expect(await animated.count()).toBeGreaterThan(0);
+    for (const el of await animated.all()) {
+      await expect(el).toHaveCSS("display", "none");
+    }
+    // 動かない軌道の楕円は残る
+    await expect(page.locator(".hero-svg ellipse").first()).not.toHaveCSS(
+      "display",
+      "none"
+    );
+  });
+
+  test("reduced-motion の指定が無ければ Hero 背景の動く要素は表示される (#532)", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+
+    await expect(
+      page.locator(".hero-svg circle.hero-orbiter").first()
+    ).not.toHaveCSS("display", "none");
+  });
+
   test("トレーラー再生・試遊起動は動作しないボタンではなく動画・ブラウザ版へのリンクになる", async ({
     page,
   }) => {

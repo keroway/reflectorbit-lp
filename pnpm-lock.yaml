@@ -197,7 +197,7 @@ overrides:
   smol-toml: ^1.7.1
   ws@<8.23.0: '>=8.23.0 <9'
   semver@>=7.0.0 <7.8.6: '>=7.8.6 <8'
-  puppeteer-core@>=25.0.0 <25.13.0: '>=25.13.0 <26'
+  puppeteer-core@>=25.0.0 <25.13.0: '>=25.13.0 <27'
   '@emnapi/runtime': ^1.11.3
   '@emnapi/core': ^1.11.3
 

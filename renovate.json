@@ -50,6 +50,12 @@
       "matchPackageNames": ["js-yaml"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "pnpm-workspace.yaml の overrides は脆弱性を直した版を旧メジャーの範囲内で当てるため上限付きで固定している。上限を広げる major 更新 PR を作らない（上限付き override は人間が判断して書く。#540 / keroway/ramen-timer-mobile#725）",
+      "matchDepTypes": ["pnpm-workspace.overrides"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ]
 }

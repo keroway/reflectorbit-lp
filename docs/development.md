@@ -45,7 +45,7 @@ pnpm run asset:verify       # 生成アセット（OGP画像・How to Play動画
 - Build command: `pnpm run build`
 - Build output directory: `dist`
 
-> ゲーム本体のブラウザ版 `reflectorbit.pages.dev` とは別プロジェクトです。
+> ゲーム本体のブラウザ版 `reflectorbit-play.keroway.com` とは別プロジェクトです。
 
 ## OGP 画像
 
@@ -89,7 +89,7 @@ route interception した場合の実測結果:
   ブロックされたかどうかを判別できない**（クロスオリジンの `iframe` は成功時も
   中身を読めないため、ブロック時と区別が付かない）。
 
-つまり、埋め込み先（`reflectorbit.pages.dev`）と協調した通知手段
+つまり、埋め込み先（`reflectorbit-play.keroway.com`）と協調した通知手段
 （例: 埋め込み先から `postMessage` で「起動できた」を送る）を追加しない限り、
 LP 側の JS だけで「実際に遊べる状態で読み込めたか」を確実に判定する方法は無い。
 このため現状は以下の多層フォールバックで実用上の到達可能性を担保している

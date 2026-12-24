@@ -9,7 +9,7 @@ REFLECTORBIT の紹介用ランディングページです。
 ゲーム本体は Zig + sokol-zig 製のベクター調・軌道反射アクションゲームで、このサイトはその世界観・遊び方・導線を 1 ページで伝えるために作られています。
 
 - Live: <https://reflectorbit-lp.pages.dev>
-- Play in browser: <https://reflectorbit.pages.dev>
+- Play in browser: <https://reflectorbit-play.keroway.com>
 - Author: <https://github.com/keroway>
 
 > [!NOTE]

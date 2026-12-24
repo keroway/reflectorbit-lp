@@ -39,7 +39,7 @@ test("Playable Demo をクリックして動的生成された iframe を含め�
   const playUrl = await frameEl.getAttribute("data-play-url");
   expect(playUrl).toBeTruthy();
 
-  // 実際の外部サイト（reflectorbit.pages.dev）への依存を避け、axe が
+  // 実際の外部サイト（reflectorbit-play.keroway.com）への依存を避け、axe が
   // iframe 内コンテンツの解析待ちで長時間ブロックされないよう軽量な HTML で即応する。
   await page.route(playUrl ?? "", async (route) => {
     await route.fulfill({

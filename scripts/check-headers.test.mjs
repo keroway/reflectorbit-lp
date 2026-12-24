@@ -405,7 +405,7 @@ test("`/*` と個別パスの単一値ヘッダ重複を検出する (#362)", ()
   }
 });
 
-const PLAY = "https://reflectorbit.pages.dev";
+const PLAY = "https://reflectorbit-play.keroway.com";
 const withFrameSrc = (value) =>
   VALID["Content-Security-Policy"].replace(
     "frame-ancestors",

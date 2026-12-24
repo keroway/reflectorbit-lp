@@ -181,7 +181,7 @@ test("404 ページは docs/copy.md の文言と同期している (#529)", asyn
   ).toHaveAttribute("href", "/");
   await expect(
     page.getByRole("link", { name: "▶ ブラウザで遊ぶ" })
-  ).toHaveAttribute("href", "https://reflectorbit.pages.dev");
+  ).toHaveAttribute("href", "https://reflectorbit-play.keroway.com");
 });
 
 test("Trailer セクションはクリックまで video をロードしない（ファサード方式）", async ({
@@ -659,7 +659,7 @@ test("PlayableDemo: X-Frame-Options: DENY で埋め込み先がブロックさ�
   // load を発火し、error は発火しない（issue #219）。このテストはその事実を固定し、
   // 将来の実装がこの限界を前提としたまま壊れないようにするための回帰テスト。
   // 検出できない旨は docs/development.md にも記録している。
-  await page.route("https://reflectorbit.pages.dev/**", (route) =>
+  await page.route("https://reflectorbit-play.keroway.com/**", (route) =>
     route.fulfill({
       status: 200,
       headers: { "X-Frame-Options": "DENY", "content-type": "text/html" },
@@ -1359,10 +1359,10 @@ test("Hero とフッターのプレイ導線はブラウザ版 URL を指す (#5
     page
       .locator("section#top")
       .getByRole("link", { name: "ブラウザで今すぐプレイ" })
-  ).toHaveAttribute("href", "https://reflectorbit.pages.dev");
+  ).toHaveAttribute("href", "https://reflectorbit-play.keroway.com");
   await expect(
     page.locator("footer").getByRole("link", { name: "ブラウザで遊ぶ" })
-  ).toHaveAttribute("href", "https://reflectorbit.pages.dev");
+  ).toHaveAttribute("href", "https://reflectorbit-play.keroway.com");
 });
 
 test("404 ページの CTA はトップとブラウザ版 URL を指す (#508)", async ({
@@ -1376,7 +1376,7 @@ test("404 ページの CTA はトップとブラウザ版 URL を指す (#508)",
   ).toHaveAttribute("href", "/");
   await expect(
     main.getByRole("link", { name: "ブラウザで遊ぶ" })
-  ).toHaveAttribute("href", "https://reflectorbit.pages.dev");
+  ).toHaveAttribute("href", "https://reflectorbit-play.keroway.com");
 });
 
 // ─────────── ソースリポジトリ公開ゲート (SOURCE_AVAILABLE) の不変条件 ───────────

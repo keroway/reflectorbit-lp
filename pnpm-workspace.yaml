@@ -28,7 +28,8 @@ allowBuilds:
 #   osv-scanner.toml で受容済みだったが、別件の GHSA-7q85-xj36-vmfc を修正した 0.6.1 が
 #   2026-09-11 に出たため ^0.6.1 に更新する
 # - @hono/node-server: hyperframes が要求する古い版 (Windows 限定の path traversal)
-# - hono: hyperframes が要求する古い版 (GHSA-crvj-82cr-hjcx / GHSA-g6gw-c38x-mqfc / GHSA-gqvv-2mrq-wpjv)
+# - hono: hyperframes が要求する古い版 (GHSA-crvj-82cr-hjcx / GHSA-g6gw-c38x-mqfc / GHSA-gqvv-2mrq-wpjv /
+#   GHSA-fchq-xxfc-3c5m)
 # - js-yaml / smol-toml: astro が要求する古い版
 # - postcss: @tailwindcss/vite / astro / vitefu 経由の vite が要求する古い版
 #   (GHSA-r28c-9q8g-f849: sourceMappingURL 経由の Path Traversal)
@@ -44,6 +45,10 @@ allowBuilds:
 # - semver: @astrojs/check の言語サーバ経由の古い版 (GHSA-rfgr-cjwv-66j6)。7.8.6 以降で修正
 #   (いずれも osv-scanner 2.7.1 化で初めて検出、2026-12-16)
 #
+# - domutils: astro > svgo > css-select@6 が要求する古い版 (GHSA-42h4-gpjh-8xhf /
+#   GHSA-67qx-9g9r-35qr ほか 4 件)。css-select@6 の要求は ^3 系だが、修正版は 4.1.0 以降だけ
+#   なので major をまたいで上げる (4 系は ESM-only)。css-select 7 を使う svgo が出たら外す
+#
 # NOTE: pnpm-workspace.yaml の overrides と package.json の pnpm.overrides は
 # 併用すると後者が無視される (pnpm-workspace.yaml 側が優先されマージされない)。
 # override はこのファイルに一本化すること。yaml は元々 package.json 側にあった
@@ -51,6 +56,7 @@ allowBuilds:
 overrides:
   svgo: ^4.1.0
   css-what: ^8.1.0
+  domutils: ^4.1.0
   fast-uri: ^4.1.3
   sharp: ^0.35.4
   adm-zip: ^0.6.1
@@ -58,7 +64,7 @@ overrides:
   "@hono/node-server": ^2.0.11
   yaml: ^2.8.3
   js-yaml: ^4.3.2
-  hono: ^4.13.5
+  hono: ^4.13.26
   nanoid: ^6.0.0
   postcss: ^8.5.23
   smol-toml: ^1.7.1

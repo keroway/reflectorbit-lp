@@ -28,9 +28,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Lint / Format: **Biome**（`biome.json`、double quote）。対象は `*.ts` / `*.js` / `*.mjs` / `*.json`。
   `.md` のみ補助 Prettier（`pnpm run lint` / `format` に統合済み）。
   `.astro` は Biome の整形対象外（テンプレートは手で整える）
-- ホスティング: **Cloudflare Pages**（GitHub 連携で main push 時に自動デプロイ。
-  Build command = `pnpm run build`、Build output = `dist/`）。
-  公開先は **LP = `reflectorbit-lp.pages.dev`**、**ゲーム本体 = `reflectorbit-play.keroway.com`** で別プロジェクト。
+- ホスティング: **Cloudflare Workers Static Assets**（Workers Builds が main push 時に自動デプロイ。
+  設定は `cloudflare.config.ts`、Build command = `pnpm run build`、Deploy command = `pnpm exec cf deploy dist`）。
+  公開先は **LP = `reflectorbit.keroway.com`**、**ゲーム本体 = `reflectorbit-play.keroway.com`** で別の Worker。
+  移行前の `reflectorbit-lp.pages.dev`（Cloudflare Pages）にも、当面は同じ内容が自動で配信される。
   LP の「ブラウザで今すぐプレイ」リンク（`src/consts.ts` の `PLAY_URL`）はゲーム側 `reflectorbit-play.keroway.com` を指す。
   混同しないこと。セットアップ手順は `docs/development.md` を参照
 
@@ -48,8 +49,8 @@ pnpm run format     # Biome で format 適用
 1 ページ完結。セクション構成は `docs/copy.md` / README に対応:
 **SiteNav → Hero → Concept → Trailer → Screenshots → How to Play → Playable Demo → Download → Footer**。
 
-- `astro.config.mjs` — `site`（`https://reflectorbit-lp.pages.dev`）と Tailwind の Vite プラグイン、
-  sitemap。Cloudflare Pages へは静的出力（`output` 既定）でデプロイするため `base` は付けない
+- `astro.config.mjs` — `site`（`https://reflectorbit.keroway.com`）と Tailwind の Vite プラグイン、
+  sitemap。静的出力（`output` 既定）を独自ドメインのルートで配信するため `base` は付けない
   （ゲーム本体 LP の code-tactics-lp は GitHub Pages のサブパス配信で `base` が要るが、
   こちらは独立ドメイン配信なので不要）
 - `src/layouts/Layout.astro` — `<head>` / meta / OGP / favicon

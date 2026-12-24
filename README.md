@@ -3,12 +3,12 @@
 [![Astro](https://img.shields.io/badge/Astro-7-FF5D01?logo=astro&logoColor=white)](https://astro.build/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Biome](https://img.shields.io/badge/Biome-2-60A5FA?logo=biome&logoColor=white)](https://biomejs.dev/)
-[![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-Deployed-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-Deployed-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 
 REFLECTORBIT の紹介用ランディングページです。  
 ゲーム本体は Zig + sokol-zig 製のベクター調・軌道反射アクションゲームで、このサイトはその世界観・遊び方・導線を 1 ページで伝えるために作られています。
 
-- Live: <https://reflectorbit-lp.pages.dev>
+- Live: <https://reflectorbit.keroway.com>
 - Play in browser: <https://reflectorbit-play.keroway.com>
 - Author: <https://github.com/keroway>
 
@@ -43,7 +43,7 @@ REFLECTORBIT の紹介用ランディングページです。
 - **Tailwind CSS 4** — `@theme` ベースのデザイントークン運用
 - **Biome** — lint / format
 - **Playwright** — smoke / a11y チェック
-- **Cloudflare Pages** — ホスティング
+- **Cloudflare Workers** — ホスティング（Static Assets）
 
 ## 技術的な工夫
 

@@ -9,6 +9,7 @@ allowBuilds:
   lefthook: true
   esbuild: false
   sharp: false
+  workerd: false
   "@google/genai": false
   onnxruntime-node: false
   protobufjs: false

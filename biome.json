@@ -5,6 +5,7 @@
       "**",
       "!dist",
       "!.astro",
+      "!.cloudflare",
       "!.agents",
       "!.claude",
       "!.codex",

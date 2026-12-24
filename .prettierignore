@@ -4,6 +4,7 @@ node_modules
 
 # Tool caches / generated
 .astro
+.cloudflare
 plans
 .claude
 .pi

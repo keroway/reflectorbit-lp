@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "private": true,
   "packageManager": "pnpm@12.30.1",
-  "homepage": "https://reflectorbit-lp.pages.dev",
+  "homepage": "https://reflectorbit.keroway.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/keroway/reflectorbit-lp.git"
@@ -33,6 +33,7 @@
     "test": "playwright test",
     "smoke": "playwright test tests/smoke.test.ts",
     "smoke:a11y": "playwright test tests/a11y.test.ts",
+    "deploy:check": "cf deploy dist --dry-run",
     "postinstall": "lefthook install || true"
   },
   "dependencies": {
@@ -46,6 +47,7 @@
     "@axe-core/playwright": "^4.12.1",
     "@biomejs/biome": "^2.5.5",
     "@playwright/test": "^1.61.1",
+    "cf": "1.1.0",
     "hyperframes": "0.10.17",
     "lefthook": "^2.1.10",
     "prettier": "^3.9.6",

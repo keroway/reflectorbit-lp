@@ -1,6 +1,6 @@
-// public/_headers (Cloudflare Pages のレスポンスヘッダ定義) を静的にパースし、
+// public/_headers (Cloudflare Workers / Pages のレスポンスヘッダ定義) を静的にパースし、
 // `/*` ブロックにセキュリティ関連の必須ディレクティブが揃っているかを検証する。
-// Cloudflare Pages の _headers パーサは不正な行を黙ってスキップする仕様のため、
+// Cloudflare の _headers パーサは不正な行を黙ってスキップする仕様のため、
 // インデント崩れやキー名の typo があっても本番で気づきにくい（#264）。
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -21,9 +21,9 @@ const REQUIRED_DIRECTIVES = [
   "Strict-Transport-Security",
 ];
 
-// Cloudflare Pages の _headers 記法: パス行 (行頭、非空白開始) の後に、
+// Cloudflare の _headers 記法: パス行 (行頭、非空白開始) の後に、
 // インデントされた `Key: Value` 行が続く。空行・`#` コメントは無視する。
-// 参考: https://developers.cloudflare.com/pages/configuration/headers/
+// 参考: https://developers.cloudflare.com/workers/static-assets/headers/
 export function parseHeaders(text) {
   const blocks = [];
   let current = null;
@@ -257,7 +257,7 @@ export function extractPlayOrigin(source) {
 }
 
 // frame-src は PLAY_URL のオリジン 1 つだけを許可する単一ソースとする (#408)。
-// 不一致だと Playable Demo が本番 (Cloudflare Pages) でだけ CSP にブロックされ、
+// 不一致だと Playable Demo が本番でだけ CSP にブロックされ、
 // load は発火し error は発火しないためフォールバックも出ない。
 function checkFrameSrc(csp, playOrigin) {
   const problems = [];

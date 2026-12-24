@@ -39,13 +39,27 @@ pnpm run asset:verify       # 生成アセット（OGP画像・How to Play動画
 
 ## デプロイ
 
-- ホスティング先: **Cloudflare Pages**
-- 公開 URL: <https://reflectorbit-lp.pages.dev>
-- `main` への push で自動デプロイ
+- ホスティング先: **Cloudflare Workers Static Assets**（Worker `reflectorbit-lp`、設定は `cloudflare.config.ts`）
+- 公開 URL: <https://reflectorbit.keroway.com>
+- `main` への push で Workers Builds が自動デプロイ
 - Build command: `pnpm run build`
-- Build output directory: `dist`
+- Deploy command: `pnpm exec cf deploy dist`
+- 設定の確認（アップロードしない）: `pnpm run build` の後に `pnpm run deploy:check`
 
-> ゲーム本体のブラウザ版 `reflectorbit-play.keroway.com` とは別プロジェクトです。
+> ゲーム本体のブラウザ版 `reflectorbit-play.keroway.com` とは別の Worker です。
+
+移行前の Cloudflare Pages（<https://reflectorbit-lp.pages.dev>）も Git 連携を残しており、`main` への push で同じ内容が配信されます。
+canonical はどちらも `reflectorbit.keroway.com` を指します。
+
+### ロールバック
+
+本番に配信した履歴から戻したいバージョンの ID を選び、そのバージョンでデプロイを作ります。`--dry-run` で確かめてから、外して実行します。
+
+```sh
+pnpm exec cf workers deployments list --worker reflectorbit-lp
+pnpm exec cf workers deployments create --worker reflectorbit-lp --strategy percentage \
+  --versions '[{"version_id":"<VERSION_ID>","percentage":100}]' --dry-run
+```
 
 ## OGP 画像
 

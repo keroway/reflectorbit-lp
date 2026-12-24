@@ -32,5 +32,5 @@ LP 制作で用意・収集が必要な素材のチェックリスト。
 
 ## 取得元
 
-- スクショ / 動画: ブラウザ版 <https://reflectorbit.pages.dev> から撮影
+- スクショ / 動画: ブラウザ版 <https://reflectorbit-play.keroway.com> から撮影
 - ロゴ・配色: ゲーム本体リポジトリ <https://github.com/keroway/reflectorbit>

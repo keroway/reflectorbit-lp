@@ -80,11 +80,11 @@ Web 版はタッチ / ポインタ操作にも対応。
 - 見出し: **その場で試遊**
 - リード: 「ブラウザ版をその場で起動。読み込みは「起動」を押したときだけ走るので、モバイルや低速回線でも軽い。」
 - 起動ボタン: 「クリックして試遊を起動」（補足: 「←/→ で回転、Space/Shift で半径 / Web 版はタッチも対応」）
-- フォールバック: 「うまく動かない場合はブラウザ版を別タブで開く。」 → <https://reflectorbit.pages.dev>
+- フォールバック: 「うまく動かない場合はブラウザ版を別タブで開く。」 → <https://reflectorbit-play.keroway.com>
 
 ## CTA
 
-- 主 CTA: 「▶ ブラウザで今すぐプレイ」 → <https://reflectorbit.pages.dev>
+- 主 CTA: 「▶ ブラウザで今すぐプレイ」 → <https://reflectorbit-play.keroway.com>
 - 副 CTA: 「ネイティブ版をダウンロード」 → <https://github.com/keroway/reflectorbit-releases/releases/latest>
   （成果物配布専用の公開リポジトリ。本体ソースは非公開のまま）
   - `src/consts.ts` の `DOWNLOAD_AVAILABLE` で有効/無効を切替（現在 true）
@@ -115,4 +115,4 @@ Web 版はタッチ / ポインタ操作にも対応。
 - 見出し: 「404」 → 「軌道を外れた」
 - 本文: 「お探しのページは重力圏の外へ弾き飛ばされたようだ。リンクが古いか、ページが移動した可能性があります。」
 - 主 CTA: 「↩ トップに戻る」 → `/`
-- 副 CTA: 「▶ ブラウザで遊ぶ」 → <https://reflectorbit.pages.dev>
+- 副 CTA: 「▶ ブラウザで遊ぶ」 → <https://reflectorbit-play.keroway.com>

@@ -62,7 +62,7 @@ Cloudflare Pages の `pnpm run build` では再生成しない）に揃える。
 
 ### 素材仕様
 
-- 取得元: ブラウザ版 <https://reflectorbit.pages.dev> の画面録画。
+- 取得元: ブラウザ版 <https://reflectorbit-play.keroway.com> の画面録画。
   Stage モードで「反射 → 攻撃 → PERFECT REFLECT」が一通り見える 15〜30 秒程度のプレイを収録。
 - 解像度: 収録は 1920x1080 以上推奨、書き出しは **1280x720**（16:9）にダウンスケール。
 - 長さ: 15〜30 秒、ループ再生前提（先頭と末尾のつながりが不自然にならないカットを選ぶ）。

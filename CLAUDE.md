@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ゲーム本体ではなく、ベクター調・軌道反射アクションゲーム
 [REFLECTORBIT](https://github.com/keroway/reflectorbit)（Zig + sokol-zig 製）の
 **紹介ページ (LP)**。1 ページ完結の静的サイトで、世界観とコアフック（反射して攻撃する）を
-伝え、**ブラウザ版プレイ**（<https://reflectorbit.pages.dev>）と
+伝え、**ブラウザ版プレイ**（<https://reflectorbit-play.keroway.com>）と
 **ネイティブ版ダウンロード**（GitHub Releases）へ誘導するのが目的。ログインや双方向 UI は不要。
 
 正典コピー（タイトル・キャッチ・操作・ダウンロード文言）は `docs/copy.md` が出所。
@@ -28,10 +28,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Lint / Format: **Biome**（`biome.json`、double quote）。対象は `*.ts` / `*.js` / `*.mjs` / `*.json`。
   `.md` のみ補助 Prettier（`pnpm run lint` / `format` に統合済み）。
   `.astro` は Biome の整形対象外（テンプレートは手で整える）
-- ホスティング: **Cloudflare Pages**（ゲーム本体と同じ。GitHub 連携で main push 時に自動デプロイ。
+- ホスティング: **Cloudflare Pages**（GitHub 連携で main push 時に自動デプロイ。
   Build command = `pnpm run build`、Build output = `dist/`）。
-  公開先は **LP = `reflectorbit-lp.pages.dev`**、**ゲーム本体 = `reflectorbit.pages.dev`** で別プロジェクト。
-  LP の「ブラウザで今すぐプレイ」リンク（`src/consts.ts` の `PLAY_URL`）はゲーム側 `reflectorbit.pages.dev` を指す。
+  公開先は **LP = `reflectorbit-lp.pages.dev`**、**ゲーム本体 = `reflectorbit-play.keroway.com`** で別プロジェクト。
+  LP の「ブラウザで今すぐプレイ」リンク（`src/consts.ts` の `PLAY_URL`）はゲーム側 `reflectorbit-play.keroway.com` を指す。
   混同しないこと。セットアップ手順は `docs/development.md` を参照
 
 ```sh
@@ -55,7 +55,7 @@ pnpm run format     # Biome で format 適用
 - `src/layouts/Layout.astro` — `<head>` / meta / OGP / favicon
 - `src/pages/index.astro` — LP 本体（1 ページ）。全セクション
   （SiteNav / Hero / Concept / Trailer / Screenshots / HowToPlay / PlayableDemo / Download / SiteFooter）を組み立てる
-- `src/components/PlayableDemo.astro` — WASM 版（`reflectorbit.pages.dev`）を
+- `src/components/PlayableDemo.astro` — WASM 版（`reflectorbit-play.keroway.com`）を
   `<iframe>` で埋め込む。クリック起動のファサード方式で初期負荷を抑制し、
   読み込み遅延時は別タブ導線にフォールバックする
 

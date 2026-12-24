@@ -18,7 +18,7 @@ export const DOWNLOAD_AVAILABLE = true;
 export const SOURCE_AVAILABLE = false;
 
 // 外部リンク (docs/copy.md の CTA / Download セクションが正典)
-export const PLAY_URL = "https://reflectorbit.pages.dev";
+export const PLAY_URL = "https://reflectorbit-play.keroway.com";
 export const DOWNLOAD_URL =
   "https://github.com/keroway/reflectorbit-releases/releases/latest";
 export const REPO_URL = "https://github.com/keroway/reflectorbit";

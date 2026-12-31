@@ -10,6 +10,7 @@ dist/
 .vercel/
 .netlify/
 .astro/
+.cloudflare/
 
 # env
 .env

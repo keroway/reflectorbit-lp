@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { parseHeaders } from "../scripts/check-headers.mjs";
 import { PLAY_URL } from "../src/consts";
 
-// astro preview は public/_headers を適用しないため、本番 (Cloudflare Pages) の CSP を
+// astro preview は public/_headers を適用しないため、本番の CSP を
 // 文書レスポンスに付与して、ページ自身が必要とするソースが足りているかを確かめる (#519)。
 
 type HeaderBlock = {

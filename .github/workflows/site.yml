@@ -17,6 +17,7 @@ on:
       - "tests/**"
       - "video/**"
       - "astro.config.mjs"
+      - "cloudflare.config.ts"
       - "playwright.config.ts"
       - "tsconfig.json"
       - "package.json"
@@ -67,6 +68,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run build
+      # 配信設定の誤りをマージ前に検出する（アップロードはしない。トークン不要）。
+      - run: pnpm run deploy:check
       # smoke / a11y / mobile-320 を 1 プロセスで実行する（preview サーバー起動も 1 回で済む）。
       # mobile-320 は @mobile タグを付けた 1 テスト（320px 幅での横スクロール検証）のみを実行し、
       # smoke/a11y の他のケースは chromium プロジェクト（Desktop Chrome viewport）でのみ検証される。

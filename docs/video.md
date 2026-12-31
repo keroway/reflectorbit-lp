@@ -23,7 +23,7 @@ LP に動画表現を導入するための設計ドキュメント。後続タ�
 
 両トラックとも、生成・撮影した動画ファイルは **`public/videos/` にコミットする静的アセット**として
 扱う。`scripts/gen-og.mjs` / `pnpm run og:gen` と同じ運用（ローカルで生成 → コミット、
-Cloudflare Pages の `pnpm run build` では再生成しない）に揃える。
+本番の `pnpm run build` では再生成しない）に揃える。
 
 ## 全体方針（共通）
 
@@ -132,7 +132,7 @@ Cloudflare Pages の `pnpm run build` では再生成しない）に揃える。
 
 - HyperFrames CLI（`npx hyperframes`）の実行には **Chrome（Playwright 経由 or システム Chrome）と
   FFmpeg** が必要。ローカル開発機 or CI のジョブランナーで実行可能か、着手前に確認すること。
-  このリポジトリの Cloudflare Pages ビルド環境では実行しない（後述のとおりローカル生成 → コミット運用）。
+  本番のビルド環境（Cloudflare Workers Builds）では実行しない（後述のとおりローカル生成 → コミット運用）。
 - `npx hyperframes render` はプロジェクトディレクトリ（例: `video/how-to-play/`）を位置引数として受け取り、
   `--format mp4` / `--format webm` で出力形式を指定、`-o` で出力パスを指定する（`--input`/`--output`
   フラグはない）。`webm` は HyperFrames が `--format webm` で直接書き出せるため、ffmpeg での

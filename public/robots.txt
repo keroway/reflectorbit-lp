@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://reflectorbit-lp.pages.dev/sitemap-index.xml
+Sitemap: https://reflectorbit.keroway.com/sitemap-index.xml
